@@ -172,6 +172,7 @@
         <div class="h-6 w-px bg-amber-400/25 hidden sm:block"></div>
         <select id="packSelect" aria-label="プリセットパック" class="bg-[#1b0b0c] text-amber-100 text-xs rounded-lg px-2 py-1 border border-amber-500/35 outline-none focus:border-amber-300 cursor-pointer">
           <option value="standard">パック: スタンダード総合 (56×56×56)</option>
+          <option value="berkeley">パック: 1日1発明・300語カード (100×100×100)</option>
           <option value="commercial">パック: 売れ筋・王道ヒット狙い</option>
           <option value="indie">パック: インディー実験作</option>
           <option value="horror">パック: ホラー＆ミステリー</option>
@@ -210,9 +211,9 @@
           <button id="editorBtn" type="button" class="btn-casino rounded-xl px-2.5 py-1.5 text-xs font-bold flex items-center gap-1" title="リール項目を編集">
             <span>⚙</span><span class="hidden sm:inline">項目編集</span>
           </button>
-          <button id="vaultBtn" type="button" class="btn-casino rounded-xl px-2.5 py-1.5 text-xs font-bold flex items-center gap-1.5" title="履歴・お気に入り">
-            <span>★</span><span class="hidden sm:inline">企画ノート</span>
-            <span id="vaultCount" class="px-1.5 py-0.2 rounded-full bg-amber-500/25 text-amber-200 font-mono text-[11px]">0</span>
+          <button id="vaultBtn" type="button" class="btn-casino rounded-xl px-2.5 py-1.5 text-xs font-bold flex items-center gap-1.5" title="1日1企画ノート（目標250件/年）">
+            <span>💡</span><span class="hidden sm:inline">企画ノート</span>
+            <span id="vaultCount" class="px-1.5 py-0.2 rounded-full bg-amber-500/25 text-amber-200 font-mono text-[11px]">0/250</span>
           </button>
         </div>
       </div>
@@ -239,13 +240,16 @@
                 <span id="resUnique" class="px-2 py-0.5 rounded bg-amber-950/90 border border-amber-500/45 text-amber-100 truncate max-w-[200px] sm:max-w-none">ユニークポイント待機中</span>
               </div>
               <p id="resPitch" class="text-xs text-amber-100/80 mt-1 leading-snug line-clamp-2">
-                レバーを引くか「SPIN」ボタンを押して、3軸から新しいゲーム企画を抽選しよう！
+                レバーを引くか「SPIN」ボタンを押して、1日5分の企画ブレストを始めよう！
               </p>
             </div>
           </div>
 
           <!-- Quick Result Actions -->
           <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+            <button id="sprintCurrentBtn" type="button" disabled class="btn-casino rounded-lg px-2.5 py-1.5 text-xs font-bold flex items-center gap-1 border-amber-400/70 text-amber-200" title="5分タイマーで今日の1企画をメモする（+100コイン）">
+              <span>⏱</span><span>5分メモ</span>
+            </button>
             <button id="starCurrentBtn" type="button" disabled class="btn-casino rounded-lg px-2.5 py-1.5 text-xs font-bold flex items-center gap-1" title="お気に入りに保存">
               <span id="starCurrentIcon">☆</span><span>保存</span>
             </button>
@@ -292,21 +296,37 @@
     </div>
   </footer>
 
-  <!-- Slide-Over Drawer: Idea Vault / History -->
+  <!-- Slide-Over Drawer: Idea Vault / 1-Day-1-Invention Notebook -->
   <aside id="vaultDrawer" class="fixed inset-y-0 right-0 w-full max-w-md z-40 translate-x-full transition-transform duration-300 p-3 flex flex-col">
     <div class="casino-panel rounded-2xl flex flex-col h-full overflow-hidden">
       <div class="px-4 py-3 border-b border-amber-500/25 flex items-center justify-between">
         <div>
-          <h2 class="text-sm font-black gold-text tracking-wider">★ 企画ノート＆抽選履歴</h2>
-          <p class="text-xs text-amber-100/60">保存したアイデアをコピー・書き出しできます</p>
+          <h2 class="text-sm font-black gold-text tracking-wider">💡 1日1企画ノート（250件チャレンジ）</h2>
+          <p class="text-xs text-amber-100/60">毎日5分の3軸掛け合わせアイデアを蓄積</p>
         </div>
         <button id="closeVaultBtn" type="button" class="btn-casino rounded-lg w-8 h-8 flex items-center justify-center text-sm font-bold">✕</button>
       </div>
 
-      <div class="px-4 py-2 border-b border-amber-500/15 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5">
-          <button id="filterAllBtn" type="button" class="btn-casino rounded-lg px-2.5 py-1 text-xs font-bold border-amber-400/80 text-amber-200">すべて</button>
-          <button id="filterFavBtn" type="button" class="btn-casino rounded-lg px-2.5 py-1 text-xs font-bold">★ お気に入り</button>
+      <!-- Annual 250-Invention Progress Card -->
+      <div class="px-4 py-2.5 border-b border-amber-500/20 bg-black/25 space-y-1.5">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold text-amber-200">年間アイデア進捗: <span id="goalCount" class="font-mono gold-text">0</span> / 250 件</span>
+          <span id="streakBadge" class="px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-500/40 text-emerald-200 font-bold text-[11px]">連続 0日</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-black/60 border border-amber-500/30 overflow-hidden">
+          <div id="goalBar" class="h-full bg-gradient-to-r from-emerald-500 via-amber-400 to-yellow-200 transition-all duration-500" style="width: 0%;"></div>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-amber-100/55">
+          <span id="todayStatus">今日の1企画: まだ未記録</span>
+          <span>1日5分 × 250日</span>
+        </div>
+      </div>
+
+      <div class="px-4 py-2 border-b border-amber-500/15 flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-1">
+          <button id="filterAllBtn" type="button" class="btn-casino rounded-lg px-2 py-1 text-xs font-bold border-amber-400/80 text-amber-200">すべて</button>
+          <button id="filterInvBtn" type="button" class="btn-casino rounded-lg px-2 py-1 text-xs font-bold">💡 メモ済</button>
+          <button id="filterFavBtn" type="button" class="btn-casino rounded-lg px-2 py-1 text-xs font-bold">★ 保存</button>
         </div>
         <button id="exportMdBtn" type="button" class="btn-casino rounded-lg px-2.5 py-1 text-xs font-bold text-emerald-200">📄 MDコピー</button>
       </div>
@@ -316,6 +336,66 @@
       </div>
     </div>
   </aside>
+
+  <!-- Modal: 5-Minute 1-Day-1-Invention Sprint Notebook -->
+  <div id="sprintModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
+    <div class="casino-panel rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-amber-500/25 flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-black gold-text tracking-wider">⏱ 1日1企画・5分ブレストメモ</h2>
+          <p class="text-xs text-amber-100/65">引いた3枚の組み合わせから5分でゲームの核を言語化しよう</p>
+        </div>
+        <button id="closeSprintBtn" type="button" class="btn-casino rounded-lg w-8 h-8 flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <div class="p-4 space-y-3 overflow-y-auto casino-scroll">
+        <!-- 5:00 Timer Bar -->
+        <div class="rounded-xl bg-black/45 border border-amber-500/30 p-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div id="sprintTimerDisplay" class="font-mono text-2xl font-black gold-text tabular-nums tracking-wider">05:00</div>
+            <div class="text-[11px] text-amber-100/65 leading-tight">
+              <div>5分スプリント</div>
+              <div id="sprintTimerHint">完璧を目指さず1案出し切る！</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="sprintToggleBtn" type="button" class="btn-casino rounded-lg px-3 py-1.5 text-xs font-bold text-amber-200 border-amber-400/70">▶ 開始</button>
+            <button id="sprintResetBtn" type="button" class="btn-casino rounded-lg px-2.5 py-1.5 text-xs font-bold" title="5:00にリセット">↺</button>
+          </div>
+        </div>
+
+        <!-- 3 Drawn Cards -->
+        <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+          <span id="sprintTheme" class="px-2 py-1 rounded-lg bg-rose-950/90 border border-rose-500/45 text-rose-100"></span>
+          <span class="text-amber-400/70">×</span>
+          <span id="sprintGenre" class="px-2 py-1 rounded-lg bg-emerald-950/90 border border-emerald-500/45 text-emerald-100"></span>
+          <span class="text-amber-400/70">×</span>
+          <span id="sprintUnique" class="px-2 py-1 rounded-lg bg-amber-950/90 border border-amber-500/50 text-amber-100"></span>
+        </div>
+
+        <!-- Structured 5-Minute Fields -->
+        <form id="sprintForm" class="space-y-2.5">
+          <div>
+            <label for="sprintTitleInput" class="block text-xs font-bold text-amber-200/90 mb-1">仮タイトル</label>
+            <input id="sprintTitleInput" type="text" maxlength="48" placeholder="例: 影読みの魔法探偵 / ゾンビ農園の昼と夜" class="w-full bg-black/45 border border-amber-500/35 rounded-lg px-3 py-2 text-xs text-amber-50 placeholder-amber-200/35 outline-none focus:border-amber-300" />
+          </div>
+          <div>
+            <label for="sprintHookInput" class="block text-xs font-bold text-amber-200/90 mb-1">どこを「ずらす」？／一番面白い瞬間</label>
+            <textarea id="sprintHookInput" rows="2" maxlength="240" placeholder="例: 定番の魔法学園を推理モノにずらし、影の伸びる方向でアリバイの嘘を見抜く…" class="w-full bg-black/45 border border-amber-500/35 rounded-lg px-3 py-2 text-xs text-amber-50 placeholder-amber-200/35 outline-none focus:border-amber-300 resize-none"></textarea>
+          </div>
+          <div>
+            <label for="sprintLoopInput" class="block text-xs font-bold text-amber-200/90 mb-1">コアループ・遊び方メモ（箇条書きOK）</label>
+            <textarea id="sprintLoopInput" rows="3" maxlength="400" placeholder="例: ①現場を観察して記録 → ②光の位置を変えて影を照合 → ③矛盾を突きつけて解決" class="w-full bg-black/45 border border-amber-500/35 rounded-lg px-3 py-2 text-xs text-amber-50 placeholder-amber-200/35 outline-none focus:border-amber-300 resize-none"></textarea>
+          </div>
+
+          <div class="pt-1 flex items-center justify-between gap-2">
+            <span class="text-[11px] text-emerald-300/90 font-bold" id="sprintBonusHint">初回記録で +100 COINS ＆ 発明No.発行！</span>
+            <button type="submit" class="btn-spin rounded-xl px-4 py-2 text-xs font-black tracking-wider">💡 ノートに刻む</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal: Reel Items Editor -->
   <div id="editorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-3">
@@ -813,6 +893,42 @@
       }
     };
 
+    // 7th Pack: 孫正義式「1日1発明・300語カード」(100 × 100 × 100 = 1,000,000通り)
+    (() => {
+      const extraThemes = [
+        '時計','鏡','図書館','電車・駅','郵便・手紙','写真・カメラ','ラジオ・放送','天気・雲','橋・トンネル','灯台',
+        '市場・バザール','劇場・サーカス','博物館','動物園','水族館','温泉・銭湯','キャンプ・焚き火','天文台・星座','時計塔','遊園地',
+        'コンビニ','学校・教室','オフィス・会議','引越し・荷物','旅行・スーツケース','料理・キッチン','ガーデニング','釣り・港町','古書店','骨董品店',
+        '新聞・スクープ','秘密基地','エレベーター','地下鉄','空港・飛行機','豪華客船','砂時計','迷路・庭園','祭りと花火','夢と睡眠',
+        '影と光','季節の移ろい','記憶・日記','ペットと散歩'
+      ].map(t => ({ text: t, tags: ['explore', 'story', 'cozy'] }));
+
+      const extraGenres = [
+        '箱庭シミュレーター','パズルアクション','ローグライトRPG','謎解き脱出ADV','リソース管理シム','配達・物流シム','建築・リフォーム','育成＆コレクション','経営タイクーン','協力サバイバル',
+        'ハイスピードアクション','ターン制カード戦略','1画面アーケード','写真撮影・調査ゲーム','仕分け・検査シム','クラフト＆錬金シム','音楽リズムパズル','物理バランスパズル','記憶・観察ゲーム','時間操作パズル',
+        '会話・交渉ADV','情報整理・推理ボード','陣取り・エリア制圧','防衛＆トラップ設置','探索＆マッピング','スコアアタック','マルチエンディング物語','AI育成・観察シム','シミュレーションRPG','カジュアルマージパズル',
+        'アクションパズル','サイコロ・ボードゲーム','ドット絵アドベンチャー','タイムアタック','ミニゲーム集','生活・ルーティンシム','取引・トレードシム','謎の言語解読ゲーム','路線・ネットワーク構築','空間認識パズル',
+        'ステルス潜入パズル','ハプニング物理パーティ','放置＆育成クリッカー','短編ストーリー体験'
+      ].map(t => ({ text: t, tags: ['puzzle', 'sim', 'replay'], tier: '連想' }));
+
+      const extraUniques = [
+        '「逆転・あべこべ」の発想','「合体・融合」で別物になる','「分解・解体」して再利用','「共有・おすそわけ」が鍵','「遅延・タイムラグ」を使う','「連鎖・ドミノ倒し」を作る','「予測・先読み」で差がつく','「隠蔽・カモフラージュ」する','「翻訳・解読」で世界が広がる','「借りる・レンタル」でやりくり',
+        '「予約・仕込み」で未来を変える','「重ねる・レイヤー」構造','「折りたたむ・曲げる」空間','「循環・リサイクル」ループ','「偏り・アンバランス」を活かす','「制限時間・カウントダウン」','「ノイズ・乱れ」から本質を探す','「共鳴・シンクロ」で効果倍増','「継承・世代交代」で紡ぐ','「比較・間違い探し」がコア',
+        '「最適化・効率化」の快感','「偶然の出会い・ハプニング」','「ミニマリズム・引き算の美学」','「過剰・盛りすぎ」のエンタメ','「視点の切り替え（主観/俯瞰）」','「裏メニュー・隠しルール」発見','「契約・約束」を守り抜く','「記憶が曖昧になる・薄れる」','「成長と老化（変化の曲線）」','「距離感・間合い」の駆け引き',
+        '「重なり・干渉」が生む新現象','「代理・身代わり」を立てる','「記録・リプレイ」を武器にする','「順番待ち・行列」のさばき方','「天候・バイオリズム」の波','「節約・エコ」なやりくり','「オークション・入札」の駆け引き','「口コミ・拡散」のバズ連鎖','「修復・再生」していく喜び','「迷い・寄り道」に報酬がある',
+        '「ルール違反・裏技」が公認','「1つ選ぶと他が消える」二択','「見えないモノ」を推測して扱う','「終わりのある美しさ（有限）」'
+      ].map(t => ({ text: t, tags: ['surreal', 'puzzle', 'strategy'] }));
+
+      PRESET_PACKS.berkeley = {
+        name: '1日1発明・300語カード',
+        reels: [
+          [...PRESET_PACKS.standard.reels[0], ...extraThemes],
+          [...PRESET_PACKS.standard.reels[1], ...extraGenres],
+          [...PRESET_PACKS.standard.reels[2], ...extraUniques],
+        ],
+      };
+    })();
+
     const STORAGE_KEY = 'dev_jackpot_777_v3';
     const LEGACY_KEYS = ['dev_jackpot_777_v2', 'dev_jackpot_777_v1'];
 
@@ -830,10 +946,17 @@
       held: [false, false, false],
       spinning: false,
       currentResult: null,
-      history: [],        // { id, theme, genre, unique, rank, pitch, starred, time }
-      vaultFilter: 'all',
+      history: [],        // { id, theme, genre, unique, rank, pitch, starred, time, dateKey, inventionNo, title, hookMemo, loopMemo }
+      vaultFilter: 'all', // 'all' | 'inv' | 'fav'
       editorTab: 0,
     };
+
+    function getLocalDateKey(d = new Date()) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
 
     function loadSavedState() {
       try {
@@ -844,7 +967,7 @@
           if (typeof parsed.fever === 'number') state.fever = Math.min(100, Math.max(0, parsed.fever));
           if (typeof parsed.feverSpinsLeft === 'number') state.feverSpinsLeft = Math.max(0, parsed.feverSpinsLeft);
           if (typeof parsed.soundOn === 'boolean') state.soundOn = parsed.soundOn;
-          if (Array.isArray(parsed.history)) state.history = parsed.history.slice(0, 80);
+          if (Array.isArray(parsed.history)) state.history = parsed.history.slice(0, 300);
           if (parsed.packKey && PRESET_PACKS[parsed.packKey]) state.packKey = parsed.packKey;
           if (parsed.customReels && Array.isArray(parsed.customReels) && parsed.customReels.length === 3) {
             state.reelsData = parsed.customReels;
@@ -860,7 +983,7 @@
               if (typeof legacy.fever === 'number') state.fever = Math.min(100, Math.max(0, legacy.fever));
               if (typeof legacy.feverSpinsLeft === 'number') state.feverSpinsLeft = Math.max(0, legacy.feverSpinsLeft);
               if (typeof legacy.soundOn === 'boolean') state.soundOn = legacy.soundOn;
-              if (Array.isArray(legacy.history)) state.history = legacy.history.slice(0, 80);
+              if (Array.isArray(legacy.history)) state.history = legacy.history.slice(0, 300);
               if (legacy.packKey && PRESET_PACKS[legacy.packKey]) state.packKey = legacy.packKey;
               break;
             }
@@ -878,7 +1001,7 @@
           fever: state.fever,
           feverSpinsLeft: state.feverSpinsLeft,
           soundOn: state.soundOn,
-          history: state.history.slice(0, 60),
+          history: state.history.slice(0, 300),
           customReels: state.reelsData,
         }));
       } catch (e) {}
@@ -2084,6 +2207,7 @@
       document.getElementById('resPitch').textContent = state.manualMode
         ? '目押しモード！下の STOP 1 / 2 / 3（またはキー 1・2・3）で各リールを止めよう！'
         : '3つのリールが回転中……どんなゲーム企画が飛び出すか！？';
+      document.getElementById('sprintCurrentBtn').disabled = true;
       document.getElementById('starCurrentBtn').disabled = true;
       document.getElementById('copyCurrentBtn').disabled = true;
 
@@ -2148,12 +2272,17 @@
         payout: evalRes.payout,
         pitch: evalRes.pitch,
         starred: false,
+        dateKey: getLocalDateKey(),
         time: new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }),
+        inventionNo: null,
+        title: '',
+        hookMemo: '',
+        loopMemo: '',
       };
 
       state.currentResult = record;
       state.history.unshift(record);
-      if (state.history.length > 60) state.history.pop();
+      if (state.history.length > 300) state.history.pop();
 
       // Celebration FX!
       audio.playWinFanfare(evalRes.rank);
@@ -2903,6 +3032,25 @@
       }, 2400);
     }
 
+    function getInventionStats() {
+      const inventions = state.history.filter(h => Boolean(h.inventionNo || h.title || h.hookMemo || h.loopMemo));
+      const todayKey = getLocalDateKey();
+      const dateSet = new Set(inventions.map(h => h.dateKey).filter(Boolean));
+      const todayDone = dateSet.has(todayKey);
+
+      // Count consecutive days up to today (or yesterday if today not yet logged)
+      let streak = 0;
+      const cursor = new Date();
+      if (!todayDone) cursor.setDate(cursor.getDate() - 1);
+      while (dateSet.has(getLocalDateKey(cursor))) {
+        streak++;
+        cursor.setDate(cursor.getDate() - 1);
+      }
+
+      const maxNo = inventions.reduce((acc, h) => Math.max(acc, h.inventionNo || 0), 0);
+      return { count: inventions.length, todayDone, streak, nextNo: maxNo + 1 };
+    }
+
     function updateHUD() {
       document.getElementById('coinDisplay').textContent = state.coins;
       document.getElementById('refillBtn').classList.toggle('hidden', state.coins >= 40);
@@ -2913,8 +3061,16 @@
       document.getElementById('feverLabel').textContent = isFever ? `FEVER ×${state.feverSpinsLeft}` : 'FEVER';
       document.getElementById('feverPct').textContent = isFever ? 'FREE!' : `${state.fever}%`;
 
+      const stats = getInventionStats();
       document.getElementById('soundIcon').textContent = state.soundOn ? '🔊' : '🔇';
-      document.getElementById('vaultCount').textContent = state.history.length;
+      document.getElementById('vaultCount').textContent = `${stats.count}/250`;
+      document.getElementById('goalCount').textContent = stats.count;
+      document.getElementById('goalBar').style.width = `${Math.min(100, (stats.count / 250) * 100)}%`;
+      document.getElementById('streakBadge').textContent = `連続 ${stats.streak}日`;
+      document.getElementById('todayStatus').textContent = stats.todayDone
+        ? '今日の1企画: ✓ 達成済み！'
+        : '今日の1企画: まだ未記録（5分メモで達成）';
+
       document.getElementById('modeText').textContent = state.manualMode ? '目押し' : 'AUTO';
       document.getElementById('betInfo').textContent = isFever ? 'FEVER FREE!' : `BET: ${getCurrentBet()}`;
 
@@ -2961,7 +3117,8 @@
       document.getElementById('resTheme').textContent = r.theme;
       document.getElementById('resGenre').textContent = r.genre;
       document.getElementById('resUnique').textContent = r.unique;
-      document.getElementById('resPitch').textContent = `${r.pitch} (+${r.payout} COINS)`;
+      const titlePrefix = r.title ? `【${r.title}】 ` : '';
+      document.getElementById('resPitch').textContent = `${titlePrefix}${r.pitch} (+${r.payout} COINS)`;
 
       const badge = document.getElementById('rankBadge');
       const rText = document.getElementById('rankText');
@@ -2979,13 +3136,23 @@
       };
       badge.className = `shrink-0 w-11 h-11 rounded-xl bg-gradient-to-br ${rankStyles[r.rank] || rankStyles.B} font-black text-sm flex flex-col items-center justify-center shadow-lg border border-yellow-100/70 rank-pop`;
 
+      document.getElementById('sprintCurrentBtn').disabled = false;
       document.getElementById('starCurrentBtn').disabled = false;
       document.getElementById('copyCurrentBtn').disabled = false;
       document.getElementById('starCurrentIcon').textContent = r.starred ? '★' : '☆';
     }
 
     function formatIdeaText(r) {
-      return `【ゲーム企画スロット / RANK ${r.rank}】\n・テーマ: ${r.theme}\n・ジャンル: ${r.genre}\n・ユニークポイント: ${r.unique}\n・コンセプト: ${r.pitch}`;
+      const lines = [
+        r.inventionNo ? `【1日1企画 #${r.inventionNo}${r.title ? `：${r.title}` : ''} / RANK ${r.rank}】` : `【ゲーム企画スロット / RANK ${r.rank}】`,
+        `・テーマ: ${r.theme}`,
+        `・ジャンル: ${r.genre}`,
+        `・ユニーク軸: ${r.unique}`,
+        `・コンセプト: ${r.pitch}`,
+      ];
+      if (r.hookMemo) lines.push(`・ずらし／面白さの核: ${r.hookMemo}`);
+      if (r.loopMemo) lines.push(`・コアループメモ: ${r.loopMemo}`);
+      return lines.join('\n');
     }
 
     function copyText(text, msg = 'コピーしました！') {
@@ -3004,39 +3171,192 @@
       document.body.removeChild(ta);
     }
 
+    // --- 5-Minute 1-Day-1-Invention Sprint Modal ---
+    const sprintModal = document.getElementById('sprintModal');
+    let sprintTarget = null;
+    let sprintSeconds = 300;
+    let sprintRunning = false;
+    let sprintInterval = null;
+
+    function renderSprintTimer() {
+      const m = String(Math.floor(sprintSeconds / 60)).padStart(2, '0');
+      const s = String(sprintSeconds % 60).padStart(2, '0');
+      document.getElementById('sprintTimerDisplay').textContent = `${m}:${s}`;
+      document.getElementById('sprintToggleBtn').textContent = sprintRunning ? '⏸ 一時停止' : (sprintSeconds < 300 && sprintSeconds > 0 ? '▶ 再開' : '▶ 開始');
+    }
+
+    function stopSprintTimer() {
+      sprintRunning = false;
+      if (sprintInterval) {
+        clearInterval(sprintInterval);
+        sprintInterval = null;
+      }
+      renderSprintTimer();
+    }
+
+    function startSprintTimer() {
+      if (sprintRunning) return;
+      if (sprintSeconds <= 0) sprintSeconds = 300;
+      sprintRunning = true;
+      renderSprintTimer();
+      sprintInterval = setInterval(() => {
+        sprintSeconds = Math.max(0, sprintSeconds - 1);
+        renderSprintTimer();
+        if (sprintSeconds === 60) {
+          audio.playHoldToggle(true);
+          document.getElementById('sprintTimerHint').textContent = '残り1分！仮タイトルと核をまとめよう！';
+        } else if (sprintSeconds === 0) {
+          stopSprintTimer();
+          audio.playWinFanfare('A');
+          document.getElementById('sprintTimerHint').textContent = 'タイムアップ！そのままノートに刻もう！';
+          showToast('⏱ 5分経過！アイデアをノートに保存しよう');
+        }
+      }, 1000);
+    }
+
+    function openSprintModal(record) {
+      if (!record) return;
+      sprintTarget = record;
+      stopSprintTimer();
+      sprintSeconds = 300;
+      document.getElementById('sprintTimerHint').textContent = '完璧を目指さず1案出し切る！';
+      renderSprintTimer();
+
+      document.getElementById('sprintTheme').textContent = record.theme;
+      document.getElementById('sprintGenre').textContent = record.genre;
+      document.getElementById('sprintUnique').textContent = record.unique;
+      document.getElementById('sprintTitleInput').value = record.title || '';
+      document.getElementById('sprintHookInput').value = record.hookMemo || '';
+      document.getElementById('sprintLoopInput').value = record.loopMemo || '';
+      document.getElementById('sprintBonusHint').textContent = record.inventionNo
+        ? `記録済み：INVENTION #${record.inventionNo}（内容を更新します）`
+        : '初回記録で +100 COINS ＆ 発明No.発行！';
+
+      sprintModal.classList.remove('hidden');
+      sprintModal.classList.add('flex');
+      startSprintTimer();
+      setTimeout(() => document.getElementById('sprintTitleInput').focus(), 60);
+    }
+
+    function closeSprintModal() {
+      stopSprintTimer();
+      sprintModal.classList.add('hidden');
+      sprintModal.classList.remove('flex');
+    }
+
+    document.getElementById('closeSprintBtn').onclick = closeSprintModal;
+    sprintModal.addEventListener('click', (e) => {
+      if (e.target === sprintModal) closeSprintModal();
+    });
+    document.getElementById('sprintToggleBtn').onclick = () => {
+      if (sprintRunning) stopSprintTimer(); else startSprintTimer();
+    };
+    document.getElementById('sprintResetBtn').onclick = () => {
+      stopSprintTimer();
+      sprintSeconds = 300;
+      document.getElementById('sprintTimerHint').textContent = '5:00 にリセットしました';
+      renderSprintTimer();
+    };
+    document.getElementById('sprintForm').onsubmit = (e) => {
+      e.preventDefault();
+      if (!sprintTarget) return;
+      const title = document.getElementById('sprintTitleInput').value.trim();
+      const hookMemo = document.getElementById('sprintHookInput').value.trim();
+      const loopMemo = document.getElementById('sprintLoopInput').value.trim();
+      if (!title && !hookMemo && !loopMemo) {
+        showToast('仮タイトルかメモをひとこと入力してから保存しよう！');
+        return;
+      }
+
+      const isFirstLog = !sprintTarget.inventionNo;
+      if (isFirstLog) {
+        const stats = getInventionStats();
+        sprintTarget.inventionNo = stats.nextNo;
+        sprintTarget.dateKey = getLocalDateKey();
+        sprintTarget.starred = true;
+        state.coins += 100;
+        winFlash = 0.85;
+        spawnCoins(26);
+        audio.playWinFanfare('S');
+      } else {
+        audio.playHoldToggle(true);
+      }
+
+      sprintTarget.title = title;
+      sprintTarget.hookMemo = hookMemo;
+      sprintTarget.loopMemo = loopMemo;
+
+      saveState();
+      renderCurrentResult();
+      renderVaultList();
+      updateHUD();
+      closeSprintModal();
+      showToast(isFirstLog
+        ? `💡 INVENTION #${sprintTarget.inventionNo} をノートに刻んだ！（+100 COINS）`
+        : `💡 INVENTION #${sprintTarget.inventionNo} のメモを更新しました`);
+    };
+
     // --- Vault Drawer ---
     function renderVaultList() {
       const list = document.getElementById('vaultList');
-      const items = state.vaultFilter === 'fav' ? state.history.filter(h => h.starred) : state.history;
+      let items = state.history;
+      if (state.vaultFilter === 'inv') {
+        items = state.history.filter(h => Boolean(h.inventionNo || h.title || h.hookMemo || h.loopMemo));
+      } else if (state.vaultFilter === 'fav') {
+        items = state.history.filter(h => h.starred);
+      }
+
       if (items.length === 0) {
-        list.innerHTML = `<div class="text-center text-xs text-amber-100/50 py-10">${
-          state.vaultFilter === 'fav' ? 'お気に入りに保存された企画はまだありません。' : 'まだ抽選履歴がありません。スロットを回してみよう！'
-        }</div>`;
+        const emptyMsg = state.vaultFilter === 'inv'
+          ? '5分メモ済みの企画がまだありません。抽選後に「⏱ 5分メモ」で最初の1件を刻もう！'
+          : state.vaultFilter === 'fav'
+          ? 'お気に入りに保存された企画はまだありません。'
+          : 'まだ抽選履歴がありません。スロットを回してみよう！';
+        list.innerHTML = `<div class="text-center text-xs text-amber-100/50 py-10 px-4">${emptyMsg}</div>`;
         return;
       }
+
       list.innerHTML = '';
       items.forEach(item => {
+        const hasMemo = Boolean(item.inventionNo || item.title || item.hookMemo || item.loopMemo);
         const card = document.createElement('div');
-        card.className = 'rounded-xl bg-black/40 border border-amber-500/25 p-3 space-y-1.5';
+        card.className = `rounded-xl bg-black/40 border p-3 space-y-1.5 ${hasMemo ? 'border-amber-400/55 shadow-md' : 'border-amber-500/25'}`;
+        const invBadge = item.inventionNo
+          ? `<span class="px-1.5 py-0.5 rounded bg-gradient-to-r from-amber-400 to-yellow-300 text-[#220a0b] font-black text-[10px]">#${item.inventionNo}</span>`
+          : '';
+        const titleRow = item.title
+          ? `<div class="text-xs font-black gold-text">💡 ${escapeHtml(item.title)}</div>`
+          : '';
+        const memoBlock = (item.hookMemo || item.loopMemo)
+          ? `<div class="rounded-lg bg-amber-950/35 border border-amber-500/20 px-2.5 py-1.5 text-[11px] text-amber-100/85 space-y-1">
+              ${item.hookMemo ? `<div><span class="text-amber-300/80 font-bold">核:</span> ${escapeHtml(item.hookMemo)}</div>` : ''}
+              ${item.loopMemo ? `<div class="whitespace-pre-line"><span class="text-emerald-300/80 font-bold">メモ:</span> ${escapeHtml(item.loopMemo)}</div>` : ''}
+            </div>`
+          : `<p class="text-[11px] text-amber-100/70 leading-relaxed">${escapeHtml(item.pitch)}</p>`;
+
         card.innerHTML = `
           <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${invBadge}
               <span class="px-1.5 py-0.5 rounded bg-amber-500/25 border border-amber-400/50 text-amber-200 font-black text-[11px]">RANK ${item.rank}</span>
-              <span class="text-[11px] text-amber-100/45 font-mono">${item.time}</span>
+              <span class="text-[11px] text-amber-100/45 font-mono">${item.dateKey ? item.dateKey.slice(5) + ' ' : ''}${item.time}</span>
             </div>
             <div class="flex items-center gap-1">
+              <button data-act="memo" class="btn-casino rounded px-2 py-0.5 text-[11px] font-bold text-amber-200" title="5分メモを書く・編集">✎</button>
               <button data-act="star" class="btn-casino rounded px-2 py-0.5 text-xs ${item.starred ? 'text-amber-300' : 'text-amber-100/60'}">${item.starred ? '★' : '☆'}</button>
               <button data-act="copy" class="btn-casino rounded px-2 py-0.5 text-xs">📋</button>
               <button data-act="del" class="btn-casino rounded px-2 py-0.5 text-xs text-rose-300">✕</button>
             </div>
           </div>
+          ${titleRow}
           <div class="flex flex-wrap gap-1 text-xs font-bold">
             <span class="px-1.5 py-0.5 rounded bg-rose-950/80 border border-rose-500/35 text-rose-100">${escapeHtml(item.theme)}</span>
             <span class="px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/35 text-emerald-100">${escapeHtml(item.genre)}</span>
             <span class="px-1.5 py-0.5 rounded bg-amber-950/80 border border-amber-500/40 text-amber-100">${escapeHtml(item.unique)}</span>
           </div>
-          <p class="text-[11px] text-amber-100/75 leading-relaxed">${escapeHtml(item.pitch)}</p>
+          ${memoBlock}
         `;
+        card.querySelector('[data-act="memo"]').onclick = () => openSprintModal(item);
         card.querySelector('[data-act="star"]').onclick = () => {
           item.starred = !item.starred;
           if (state.currentResult && state.currentResult.id === item.id) {
@@ -3079,6 +3399,7 @@
         '高需要': 'bg-emerald-500/25 text-emerald-200 border-emerald-400/40',
         'トレンド': 'bg-rose-500/25 text-rose-200 border-rose-400/40',
         '個性派': 'bg-sky-500/25 text-sky-200 border-sky-400/40',
+        '連想': 'bg-teal-500/25 text-teal-200 border-teal-400/40',
       };
       arr.forEach((it, idx) => {
         const row = document.createElement('div');
@@ -3141,6 +3462,11 @@
       updateHUD();
     };
 
+    document.getElementById('sprintCurrentBtn').onclick = () => {
+      if (!state.currentResult) return;
+      openSprintModal(state.currentResult);
+    };
+
     document.getElementById('starCurrentBtn').onclick = () => {
       if (!state.currentResult) return;
       state.currentResult.starred = !state.currentResult.starred;
@@ -3156,31 +3482,49 @@
       copyText(formatIdeaText(state.currentResult), '企画テキストをコピーしました！');
     };
 
-    // Vault drawer open/close
+    // Vault drawer open/close & filter tabs
     const vaultDrawer = document.getElementById('vaultDrawer');
     document.getElementById('vaultBtn').onclick = () => {
       renderVaultList();
+      updateHUD();
       vaultDrawer.classList.remove('translate-x-full');
     };
     document.getElementById('closeVaultBtn').onclick = () => vaultDrawer.classList.add('translate-x-full');
-    document.getElementById('filterAllBtn').onclick = () => {
-      state.vaultFilter = 'all';
-      document.getElementById('filterAllBtn').classList.add('text-amber-200', 'border-amber-400/80');
-      document.getElementById('filterFavBtn').classList.remove('text-amber-200', 'border-amber-400/80');
+    function setVaultFilter(f) {
+      state.vaultFilter = f;
+      const map = { all: 'filterAllBtn', inv: 'filterInvBtn', fav: 'filterFavBtn' };
+      Object.entries(map).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        el.classList.toggle('text-amber-200', key === f);
+        el.classList.toggle('border-amber-400/80', key === f);
+      });
       renderVaultList();
-    };
-    document.getElementById('filterFavBtn').onclick = () => {
-      state.vaultFilter = 'fav';
-      document.getElementById('filterFavBtn').classList.add('text-amber-200', 'border-amber-400/80');
-      document.getElementById('filterAllBtn').classList.remove('text-amber-200', 'border-amber-400/80');
-      renderVaultList();
-    };
+    }
+    document.getElementById('filterAllBtn').onclick = () => setVaultFilter('all');
+    document.getElementById('filterInvBtn').onclick = () => setVaultFilter('inv');
+    document.getElementById('filterFavBtn').onclick = () => setVaultFilter('fav');
+
     document.getElementById('exportMdBtn').onclick = () => {
-      const target = state.vaultFilter === 'fav' ? state.history.filter(h => h.starred) : state.history;
+      let target = state.history;
+      if (state.vaultFilter === 'inv') target = state.history.filter(h => Boolean(h.inventionNo || h.title || h.hookMemo || h.loopMemo));
+      else if (state.vaultFilter === 'fav') target = state.history.filter(h => h.starred);
       if (target.length === 0) { showToast('書き出す履歴がありません'); return; }
-      const md = '# ゲーム企画スロット メモ\n\n' + target.map((it, idx) =>
-        `## ${idx + 1}. ${it.theme} × ${it.genre} (RANK ${it.rank})\n- **テーマ**: ${it.theme}\n- **ジャンル**: ${it.genre}\n- **ユニークポイント**: ${it.unique}\n- **概要**: ${it.pitch}\n`
-      ).join('\n');
+      const stats = getInventionStats();
+      const md = `# 1日1企画ノート（${stats.count} / 250件）\n\n` + target.map((it, idx) => {
+        const heading = it.inventionNo
+          ? `## #${it.inventionNo} ${it.title || `${it.theme} × ${it.genre}`} (${it.dateKey || ''} / RANK ${it.rank})`
+          : `## ${idx + 1}. ${it.title || `${it.theme} × ${it.genre}`} (RANK ${it.rank})`;
+        const lines = [
+          heading,
+          `- **テーマ**: ${it.theme}`,
+          `- **ジャンル**: ${it.genre}`,
+          `- **ユニーク軸**: ${it.unique}`,
+          `- **概要**: ${it.pitch}`,
+        ];
+        if (it.hookMemo) lines.push(`- **ずらし／面白さの核**: ${it.hookMemo}`);
+        if (it.loopMemo) lines.push(`- **コアループ・メモ**:\n  ${it.loopMemo.replace(/\n/g, '\n  ')}`);
+        return lines.join('\n') + '\n';
+      }).join('\n');
       copyText(md, `${target.length}件をMarkdown形式でコピーしました！`);
     };
 
