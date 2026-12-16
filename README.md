@@ -30,9 +30,21 @@
   - **💡 1日1企画ノート（最大300件保存）**: 全台のアイデアを台バッジ付きで横断管理し、年間250件の進捗バー・連続記録日数・Markdown一括コピーに対応
   - **⚙ 台ごとの項目カスタマイズ**: 各台の3軸それぞれの候補を自由に追加・削除可能（`localStorage` に台別保存）
 
+## Blender 4.0 リアル筐体モデル & PBR レンダリング
+
+筐体・パーツ類は **Blender 4.0** でプロシージャルモデリングし、glTF 2.0 バイナリ（`.glb`）として書き出した上で、単一HTML内に gzip 圧縮埋め込み＆純粋 WebGL でリアルタイム描画しています。
+
+- **Blender 3Dモデル構成（10メッシュ・4,732頂点 / 4,583ポリゴン）**
+  - `blender/build_slot_cabinet.py`: Blender 4.0 用プロシージャルモデリングスクリプト
+  - `blender/slot_cabinet.blend`: Blender で直接開いて編集できるシーンファイル
+  - `assets/slot_cabinet.glb`: glTF 2.0 バイナリ（アーチ型ベガス・クラウン、3連フルーテッド真鍮コラム、ベベル付きリール枠、クッションレザー製リストボルスター、曲面クローム製コインホッパー、S字カーブのクローム製レバー＆ノブ、クロームベゼル＋ベベルボタン、溝付きポーカーチップ、ベベル付きカジノダイス）
+  - `scripts/embed_glb.py`: `.glb` を gzip＋Base64 で `index.html` へ自動埋め込み＆構文検証するビルドスクリプト
+- **Cook-Torrance GGX PBR & 360° カジノHDRI環境反射**
+  - ニス塗りマホガニー木目＋クリアコート、ヘアライン真鍮、鏡面クローム、シボ革ボルスター、接地影（AO）付きベルベットフェルト、6面目入りダイス、リール窓の斜めガラス反射、アーチ沿い24連マーキー電球＆ブルームをリアルタイム計算
+
 ## 使い方
 
-`index.html` をブラウザで開くだけで動作します（ビルド不要）。
+`index.html` をブラウザで開くだけで動作します（ビルド不要・オフライン完結）。
 
 ```bash
 python3 -m http.server 8000
@@ -40,3 +52,10 @@ python3 -m http.server 8000
 
 ブラウザで `http://localhost:8000` にアクセスしてください。
 GitHub Pages を有効にする場合は、リポジトリの **Settings → Pages → Branch: `main` / `(root)`** を設定すると公開できます。
+
+### Blender モデルの再編集・再ビルド手順
+
+```bash
+blender --background --python blender/build_slot_cabinet.py
+python3 scripts/embed_glb.py
+```
