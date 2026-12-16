@@ -1,0 +1,3238 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GAME DEV JACKPOT 777 — 3D ゲーム開発テーマ選定スロット</title>
+  <meta name="description" content="テーマ・ジャンル・ユニークポイントの3軸を3Dカジノスロットで抽選し、ゲーム企画のアイデアを生み出すインタラクティブツール。" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #120708;
+      color: #f9eed8;
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    #glCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Luxury Casino Glass Chrome */
+    .casino-panel {
+      background: linear-gradient(180deg, rgba(30, 12, 13, 0.88) 0%, rgba(17, 7, 8, 0.94) 100%);
+      border: 1px solid rgba(217, 169, 78, 0.42);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 224, 150, 0.2);
+      backdrop-filter: blur(10px);
+    }
+
+    .gold-text {
+      color: #f6d57a;
+      text-shadow: 0 1px 8px rgba(217, 169, 78, 0.35);
+    }
+
+    .btn-casino {
+      background: linear-gradient(180deg, #3c181a 0%, #240d0e 100%);
+      border: 1px solid rgba(217, 169, 78, 0.45);
+      color: #f9eed8;
+      transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-casino:hover:not(:disabled) {
+      border-color: rgba(247, 213, 122, 0.85);
+      box-shadow: 0 0 14px rgba(217, 169, 78, 0.25);
+    }
+    .btn-casino:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+    .btn-casino:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-spin {
+      background: linear-gradient(180deg, #e53a44 0%, #a51621 55%, #750d16 100%);
+      border: 2px solid #f7d57a;
+      color: #fff8e6;
+      box-shadow: 0 6px 20px rgba(185, 25, 36, 0.55), inset 0 2px 1px rgba(255, 230, 180, 0.45);
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+      transition: transform 0.1s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-spin:hover:not(:disabled) {
+      filter: brightness(1.1);
+      box-shadow: 0 8px 26px rgba(229, 58, 68, 0.7), inset 0 2px 2px rgba(255, 240, 200, 0.6);
+    }
+    .btn-spin:active:not(:disabled) {
+      transform: translateY(2px) scale(0.97);
+    }
+    .btn-spin:disabled {
+      filter: grayscale(0.45) brightness(0.75);
+      cursor: not-allowed;
+    }
+
+    .btn-spin.fever-active {
+      background: linear-gradient(180deg, #ffdf73 0%, #d4961f 55%, #99620d 100%);
+      border-color: #fff6cf;
+      color: #240d05;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+      box-shadow: 0 0 28px rgba(255, 205, 72, 0.85), inset 0 2px 2px rgba(255, 255, 255, 0.7);
+    }
+
+    .btn-hold {
+      background: linear-gradient(180deg, #2b1819 0%, #1a0c0d 100%);
+      border: 1px solid rgba(217, 169, 78, 0.38);
+      color: #d8c7a8;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-hold.held {
+      background: linear-gradient(180deg, #167a56 0%, #0d4b34 100%);
+      border-color: #6df0be;
+      color: #eafff6;
+      box-shadow: 0 0 14px rgba(45, 212, 148, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+    .btn-hold.stop-ready {
+      background: linear-gradient(180deg, #f0b429 0%, #b8760b 100%);
+      border-color: #fff0b8;
+      color: #1f0d04;
+      font-weight: 800;
+      box-shadow: 0 0 18px rgba(246, 196, 69, 0.7);
+      animation: pulseStop 0.65s infinite alternate;
+    }
+    .btn-hold.stopped-now {
+      background: linear-gradient(180deg, #271a12 0%, #160e09 100%);
+      border-color: rgba(217, 169, 78, 0.25);
+      color: #8a785c;
+    }
+
+    @keyframes pulseStop {
+      from { transform: scale(1); box-shadow: 0 0 12px rgba(246, 196, 69, 0.5); }
+      to { transform: scale(1.03); box-shadow: 0 0 22px rgba(255, 217, 102, 0.9); }
+    }
+
+    @keyframes rankPop {
+      0% { transform: scale(0.55) rotate(-6deg); opacity: 0; }
+      65% { transform: scale(1.12) rotate(2deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .rank-pop { animation: rankPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    /* Custom Scrollbar for drawers */
+    .casino-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .casino-scroll::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.25); }
+    .casino-scroll::-webkit-scrollbar-thumb { background: rgba(217, 169, 78, 0.4); border-radius: 99px; }
+    .casino-scroll::-webkit-scrollbar-thumb:hover { background: rgba(217, 169, 78, 0.7); }
+
+    .lever-hint {
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    /* Toast */
+    #toast {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+  </style>
+</head>
+<body>
+  <!-- Fullscreen 3D WebGL Casino Viewport -->
+  <canvas id="glCanvas" aria-label="3D カジノ ゲーム開発スロット"></canvas>
+
+  <!-- Subtle Lever Interaction Hint -->
+  <div id="leverHint" class="lever-hint fixed right-4 top-1/2 -translate-y-1/2 hidden md:flex flex-col items-center gap-1 px-2.5 py-2 rounded-lg casino-panel text-xs text-amber-200/90 z-10">
+    <span class="text-base leading-none">↕</span>
+    <span class="font-bold tracking-wider">レバーを引く</span>
+    <span class="text-[11px] text-amber-100/60">ドラッグ / Space</span>
+  </div>
+
+  <!-- Top Casino HUD -->
+  <header class="fixed top-0 inset-x-0 z-20 p-2 sm:p-3 pointer-events-none">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+      <!-- Brand + Pack Selector -->
+      <div class="casino-panel rounded-xl px-3 py-1.5 flex items-center gap-2.5">
+        <div class="flex items-center gap-1.5">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-gradient-to-br from-amber-300 to-amber-600 text-[#220a0b] font-black text-xs shadow">777</span>
+          <div class="leading-tight">
+            <h1 class="text-xs sm:text-sm font-black tracking-wider gold-text">DEV JACKPOT</h1>
+            <p class="text-[11px] text-amber-100/65 hidden sm:block">ゲーム企画 3D スロット</p>
+          </div>
+        </div>
+        <div class="h-6 w-px bg-amber-400/25 hidden sm:block"></div>
+        <select id="packSelect" aria-label="プリセットパック" class="bg-[#1b0b0c] text-amber-100 text-xs rounded-lg px-2 py-1 border border-amber-500/35 outline-none focus:border-amber-300 cursor-pointer">
+          <option value="standard">パック: スタンダード総合 (56×56×56)</option>
+          <option value="commercial">パック: 売れ筋・王道ヒット狙い</option>
+          <option value="indie">パック: インディー実験作</option>
+          <option value="horror">パック: ホラー＆ミステリー</option>
+          <option value="cozy">パック: ほのぼの＆クラフト</option>
+          <option value="jam">パック: ゲームジャム短期</option>
+        </select>
+      </div>
+
+      <!-- Right Status + Tool Buttons -->
+      <div class="flex items-center gap-2 flex-wrap justify-end">
+        <!-- Fever Gauge -->
+        <div class="casino-panel rounded-xl px-3 py-1.5 flex items-center gap-2.5" title="スピンで蓄積！100%でGOLD FEVER突入">
+          <div class="flex flex-col min-w-[84px] sm:min-w-[108px]">
+            <div class="flex items-center justify-between text-[11px] font-bold tracking-wide">
+              <span id="feverLabel" class="text-amber-300">FEVER</span>
+              <span id="feverPct" class="font-mono text-amber-100">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-black/60 border border-amber-500/30 overflow-hidden mt-0.5">
+              <div id="feverBar" class="h-full bg-gradient-to-r from-amber-600 via-amber-400 to-yellow-200 transition-all duration-500" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Coins Display -->
+        <div class="casino-panel rounded-xl px-3 py-1.5 flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-gradient-to-br from-yellow-200 via-amber-400 to-amber-700 inline-flex items-center justify-center text-[11px] font-black text-[#2a1203] shadow">¥</span>
+          <span id="coinDisplay" class="font-mono font-black text-sm gold-text tabular-nums">500</span>
+          <button id="refillBtn" type="button" class="hidden text-[11px] px-1.5 py-0.5 rounded bg-emerald-700/80 hover:bg-emerald-600 text-emerald-50 border border-emerald-400/50 font-bold cursor-pointer">+500</button>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-1.5">
+          <button id="soundBtn" type="button" class="btn-casino rounded-xl px-2.5 py-1.5 text-xs font-bold flex items-center gap-1" title="効果音 ON/OFF">
+            <span id="soundIcon">🔊</span><span class="hidden sm:inline">音</span>
+          </button>
+          <button id="editorBtn" type="button" class="btn-casino rounded-xl px-2.5 py-1.5 text-xs font-bold flex items-center gap-1" title="リール項目を編集">
+            <span>⚙</span><span class="hidden sm:inline">項目編集</span>
+          </button>
+          <button id="vaultBtn" type="button" class="btn-casino rounded-xl px-2.5 py-1.5 text-xs font-bold flex items-center gap-1.5" title="履歴・お気に入り">
+            <span>★</span><span class="hidden sm:inline">企画ノート</span>
+            <span id="vaultCount" class="px-1.5 py-0.2 rounded-full bg-amber-500/25 text-amber-200 font-mono text-[11px]">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Bottom Result Pitch + Slot Control Deck -->
+  <footer class="fixed bottom-0 inset-x-0 z-20 p-2 sm:p-3 pointer-events-none">
+    <div class="max-w-4xl mx-auto flex flex-col gap-2 pointer-events-auto">
+      <!-- Result Summary & Pitch Bar -->
+      <div id="resultCard" class="casino-panel rounded-2xl px-3.5 py-2.5 transition-all duration-300">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-start sm:items-center gap-2.5 min-w-0">
+            <div id="rankBadge" class="shrink-0 w-11 h-11 rounded-xl bg-gradient-to-br from-amber-300 via-amber-500 to-amber-700 text-[#220a0b] font-black text-sm flex flex-col items-center justify-center shadow-lg border border-yellow-200/70">
+              <span class="text-[9px] leading-none opacity-80">RANK</span>
+              <span id="rankText" class="text-base leading-tight">---</span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm font-bold">
+                <span id="resTheme" class="px-2 py-0.5 rounded bg-rose-950/90 border border-rose-500/40 text-rose-100 truncate max-w-[160px] sm:max-w-none">テーマ待機中</span>
+                <span class="text-amber-400/70">×</span>
+                <span id="resGenre" class="px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-500/40 text-emerald-100 truncate max-w-[160px] sm:max-w-none">ジャンル待機中</span>
+                <span class="text-amber-400/70">×</span>
+                <span id="resUnique" class="px-2 py-0.5 rounded bg-amber-950/90 border border-amber-500/45 text-amber-100 truncate max-w-[200px] sm:max-w-none">ユニークポイント待機中</span>
+              </div>
+              <p id="resPitch" class="text-xs text-amber-100/80 mt-1 leading-snug line-clamp-2">
+                レバーを引くか「SPIN」ボタンを押して、3軸から新しいゲーム企画を抽選しよう！
+              </p>
+            </div>
+          </div>
+
+          <!-- Quick Result Actions -->
+          <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+            <button id="starCurrentBtn" type="button" disabled class="btn-casino rounded-lg px-2.5 py-1.5 text-xs font-bold flex items-center gap-1" title="お気に入りに保存">
+              <span id="starCurrentIcon">☆</span><span>保存</span>
+            </button>
+            <button id="copyCurrentBtn" type="button" disabled class="btn-casino rounded-lg px-2.5 py-1.5 text-xs font-bold flex items-center gap-1" title="クリップボードにコピー">
+              <span>📋</span><span>コピー</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Slot Deck Controls -->
+      <div class="casino-panel rounded-2xl px-3 py-2.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+        <!-- 3 Reel HOLD / STOP Buttons -->
+        <div class="grid grid-cols-3 gap-2 flex-1">
+          <button id="reelBtn0" type="button" class="btn-hold rounded-xl py-2 px-2 flex flex-col items-center justify-center leading-tight">
+            <span class="text-[11px] opacity-75 font-bold tracking-wider">1. テーマ</span>
+            <span id="reelBtnLabel0" class="text-xs sm:text-sm font-black mt-0.5">HOLD</span>
+          </button>
+          <button id="reelBtn1" type="button" class="btn-hold rounded-xl py-2 px-2 flex flex-col items-center justify-center leading-tight">
+            <span class="text-[11px] opacity-75 font-bold tracking-wider">2. ジャンル</span>
+            <span id="reelBtnLabel1" class="text-xs sm:text-sm font-black mt-0.5">HOLD</span>
+          </button>
+          <button id="reelBtn2" type="button" class="btn-hold rounded-xl py-2 px-2 flex flex-col items-center justify-center leading-tight">
+            <span class="text-[11px] opacity-75 font-bold tracking-wider">3. ユニーク</span>
+            <span id="reelBtnLabel2" class="text-xs sm:text-sm font-black mt-0.5">HOLD</span>
+          </button>
+        </div>
+
+        <!-- Mode Toggle + Main SPIN Trigger -->
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="flex flex-col gap-1">
+            <button id="modeToggleBtn" type="button" class="btn-casino rounded-lg px-2.5 py-1 text-xs font-bold whitespace-nowrap" title="自動停止 / 目押し手動停止を切替">
+              モード: <span id="modeText" class="text-amber-300">AUTO</span>
+            </button>
+            <div class="text-[11px] text-center text-amber-200/70 font-mono" id="betInfo">BET: 10</div>
+          </div>
+
+          <button id="spinBtn" type="button" class="btn-spin rounded-xl px-5 sm:px-7 py-2.5 font-black text-sm sm:text-base tracking-wider flex items-center justify-center gap-2 min-w-[132px]">
+            <span>🎰</span>
+            <span id="spinBtnLabel">SPIN!</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Slide-Over Drawer: Idea Vault / History -->
+  <aside id="vaultDrawer" class="fixed inset-y-0 right-0 w-full max-w-md z-40 translate-x-full transition-transform duration-300 p-3 flex flex-col">
+    <div class="casino-panel rounded-2xl flex flex-col h-full overflow-hidden">
+      <div class="px-4 py-3 border-b border-amber-500/25 flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-black gold-text tracking-wider">★ 企画ノート＆抽選履歴</h2>
+          <p class="text-xs text-amber-100/60">保存したアイデアをコピー・書き出しできます</p>
+        </div>
+        <button id="closeVaultBtn" type="button" class="btn-casino rounded-lg w-8 h-8 flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <div class="px-4 py-2 border-b border-amber-500/15 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button id="filterAllBtn" type="button" class="btn-casino rounded-lg px-2.5 py-1 text-xs font-bold border-amber-400/80 text-amber-200">すべて</button>
+          <button id="filterFavBtn" type="button" class="btn-casino rounded-lg px-2.5 py-1 text-xs font-bold">★ お気に入り</button>
+        </div>
+        <button id="exportMdBtn" type="button" class="btn-casino rounded-lg px-2.5 py-1 text-xs font-bold text-emerald-200">📄 MDコピー</button>
+      </div>
+
+      <div id="vaultList" class="flex-1 overflow-y-auto casino-scroll p-3 space-y-2.5">
+        <div class="text-center text-xs text-amber-100/50 py-10">まだ抽選結果がありません。スロットを回してみよう！</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Modal: Reel Items Editor -->
+  <div id="editorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-3">
+    <div class="casino-panel rounded-2xl w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-amber-500/25 flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-black gold-text tracking-wider">⚙ リール項目カスタマイズ</h2>
+          <p class="text-xs text-amber-100/65">各軸の候補を追加・削除して自分専用のスロットに調整</p>
+        </div>
+        <button id="closeEditorBtn" type="button" class="btn-casino rounded-lg w-8 h-8 flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <div class="px-4 pt-3 flex items-center gap-2 border-b border-amber-500/20 pb-2.5">
+        <button data-tab="0" type="button" class="editor-tab btn-casino rounded-lg px-3 py-1.5 text-xs font-bold">1. テーマ</button>
+        <button data-tab="1" type="button" class="editor-tab btn-casino rounded-lg px-3 py-1.5 text-xs font-bold">2. ジャンル</button>
+        <button data-tab="2" type="button" class="editor-tab btn-casino rounded-lg px-3 py-1.5 text-xs font-bold">3. ユニークポイント</button>
+        <button id="resetPackBtn" type="button" class="ml-auto text-xs text-amber-300/80 hover:text-amber-200 underline cursor-pointer">初期値に戻す</button>
+      </div>
+
+      <form id="addItemForm" class="px-4 py-3 flex gap-2 border-b border-amber-500/15">
+        <input id="newItemInput" type="text" maxlength="28" placeholder="新しい候補を入力（例: 雲の上の宅配便）" class="flex-1 bg-black/45 border border-amber-500/35 rounded-lg px-3 py-1.5 text-xs text-amber-50 placeholder-amber-200/35 outline-none focus:border-amber-300" />
+        <button type="submit" class="btn-casino rounded-lg px-3.5 py-1.5 text-xs font-bold text-amber-200">＋ 追加</button>
+      </form>
+
+      <div id="editorList" class="flex-1 overflow-y-auto casino-scroll p-3 grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl casino-panel text-xs font-bold gold-text opacity-0 pointer-events-none translate-y-[-8px]"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // =========================================================================
+    // 1. CURATED PRESET DATA (THEMES / GENRES / UNIQUE POINTS + SYNERGY TAGS)
+    // =========================================================================
+    const PRESET_PACKS = {
+      standard: {
+        name: 'スタンダード総合',
+        reels: [
+          // 0: Theme (56種 — 王道ファンタジー/SF/ホラー/日常/和風/シュールまで網羅)
+          [
+            { text: '終末の図書館', tags: ['mystery', 'story', 'calm'] },
+            { text: '深海の温泉街', tags: ['cozy', 'explore', 'surreal'] },
+            { text: '重力反転都市', tags: ['action', 'puzzle', 'scifi'] },
+            { text: '記憶の質屋', tags: ['story', 'economy', 'mystery'] },
+            { text: '猫だけの宇宙船', tags: ['cozy', 'scifi', 'sim'] },
+            { text: 'ループする夏祭り', tags: ['time', 'story', 'mystery'] },
+            { text: '忘れられた玩具工場', tags: ['craft', 'dark', 'explore'] },
+            { text: '砂漠を走る移動鉄道', tags: ['explore', 'sim', 'action'] },
+            { text: '雲の上の配達屋', tags: ['cozy', 'action', 'explore'] },
+            { text: '影だけが住む美術館', tags: ['surreal', 'puzzle', 'dark'] },
+            { text: '100年眠ったロボット', tags: ['scifi', 'story', 'explore'] },
+            { text: '地下迷宮のラーメン屋', tags: ['economy', 'cozy', 'action'] },
+            { text: '夢を売る深夜ラジオ', tags: ['story', 'surreal', 'calm'] },
+            { text: '巨大な鯨の背中', tags: ['explore', 'sim', 'fantasy'] },
+            { text: '呪われたボードゲーム', tags: ['dark', 'strategy', 'mystery'] },
+            { text: '星屑の鍛冶屋', tags: ['craft', 'fantasy', 'economy'] },
+            { text: '眠らない雨のネオン街', tags: ['scifi', 'dark', 'action'] },
+            { text: '小さな虫の王国', tags: ['explore', 'action', 'fantasy'] },
+            { text: '霧の時計塔', tags: ['time', 'puzzle', 'mystery'] },
+            { text: '鏡の中の商店街', tags: ['surreal', 'economy', 'mystery'] },
+            { text: '古代遺跡のカフェ', tags: ['cozy', 'economy', 'explore'] },
+            { text: '季節が混ざる孤島', tags: ['calm', 'craft', 'explore'] },
+            { text: '廃校のタイムカプセル', tags: ['time', 'story', 'dark'] },
+            { text: 'AIが営む古書店', tags: ['scifi', 'story', 'calm'] },
+            { text: '軌道エレベーター整備班', tags: ['scifi', 'craft', 'action'] },
+            { text: '龍の背中に建つ城下町', tags: ['fantasy', 'sim', 'explore'] },
+            { text: '幽霊だけが集まる夜行列車', tags: ['dark', 'mystery', 'story'] },
+            { text: '月面の植物園', tags: ['scifi', 'cozy', 'craft'] },
+            { text: '魔法が禁止された学園都市', tags: ['fantasy', 'mystery', 'action'] },
+            { text: '氷河に沈んだ豪華客船', tags: ['dark', 'explore', 'mystery'] },
+            { text: '妖怪たちが働く銭湯', tags: ['cozy', 'economy', 'fantasy'] },
+            { text: '廃棄ロボットの共和国', tags: ['scifi', 'sim', 'craft'] },
+            { text: '時間が止まった遊園地', tags: ['time', 'surreal', 'dark'] },
+            { text: '真夜中の無人スーパー', tags: ['dark', 'mystery', 'economy'] },
+            { text: '空飛ぶ古道具市場', tags: ['fantasy', 'economy', 'explore'] },
+            { text: '地下シェルターの放送局', tags: ['dark', 'story', 'sim'] },
+            { text: '恐竜と暮らす開拓村', tags: ['craft', 'sim', 'explore'] },
+            { text: '折り紙でできた王国', tags: ['fantasy', 'puzzle', 'calm'] },
+            { text: '呪物を鑑定する骨董店', tags: ['dark', 'economy', 'mystery'] },
+            { text: '宇宙海賊の隠れ家酒場', tags: ['scifi', 'action', 'economy'] },
+            { text: '海底ケーブルの保守基地', tags: ['scifi', 'dark', 'craft'] },
+            { text: '神様が引退した小さな神社', tags: ['cozy', 'story', 'fantasy'] },
+            { text: '巨大樹の樹冠シティ', tags: ['fantasy', 'explore', 'sim'] },
+            { text: '記憶喪失の探偵事務所', tags: ['mystery', 'story'] },
+            { text: '砂時計の中の閉じた世界', tags: ['time', 'puzzle', 'fantasy'] },
+            { text: '戦国時代のからくり城', tags: ['action', 'puzzle', 'fantasy'] },
+            { text: '異世界転生したコンビニ', tags: ['economy', 'cozy', 'fantasy'] },
+            { text: '絵の具が枯れた絵画世界', tags: ['surreal', 'explore', 'story'] },
+            { text: '深夜2時のサービスエリア', tags: ['calm', 'mystery', 'dark'] },
+            { text: '人類絶滅後の動物園', tags: ['explore', 'story', 'sim'] },
+            { text: '星間郵便の仕分けセンター', tags: ['scifi', 'economy', 'puzzle'] },
+            { text: '火山地帯の鍛冶ギルド', tags: ['craft', 'fantasy', 'action'] },
+            { text: '霧深い港町の灯台守', tags: ['dark', 'calm', 'mystery'] },
+            { text: '音で動く蒸気機関都市', tags: ['surreal', 'craft', 'scifi'] },
+            { text: '小人の冒険者と巨大な食卓', tags: ['explore', 'action', 'cozy'] },
+            { text: '夢の忘れ物預かり所', tags: ['story', 'surreal', 'mystery'] },
+          ],
+          // 1: Genre (56種 — 王道・高需要ジャンルをしっかり網羅＋個性派・トレンド枠)
+          [
+            // --- 王道＆市場トップ需要 ---
+            { text: 'アクションRPG', tags: ['action', 'fantasy', 'explore'], tier: '王道' },
+            { text: 'ローグライクアクション', tags: ['action', 'replay', 'strategy'], tier: '高需要' },
+            { text: 'ローグライクデッキ構築', tags: ['strategy', 'replay', 'fantasy'], tier: '高需要' },
+            { text: 'オープンワールド探索', tags: ['explore', 'action', 'fantasy'], tier: '王道' },
+            { text: 'サバイバルクラフト', tags: ['craft', 'explore', 'sim'], tier: '高需要' },
+            { text: '自動化・工場建設シム', tags: ['craft', 'scifi', 'economy'], tier: '高需要' },
+            { text: 'コロニー運営シム', tags: ['sim', 'strategy', 'economy'], tier: '高需要' },
+            { text: '街づくり・都市開発シム', tags: ['sim', 'economy', 'cozy'], tier: '王道' },
+            { text: 'お店・職業経営シム', tags: ['economy', 'sim', 'cozy'], tier: '高需要' },
+            { text: '農業・スローライフシム', tags: ['cozy', 'sim', 'craft'], tier: '高需要' },
+            { text: 'サバイバルホラー', tags: ['dark', 'mystery', 'explore'], tier: '高需要' },
+            { text: '協力マルチホラー', tags: ['dark', 'action', 'cozy'], tier: 'トレンド' },
+            { text: 'メトロイドヴァニア', tags: ['explore', 'action', 'fantasy'], tier: '王道' },
+            { text: 'ソウルライクアクション', tags: ['action', 'dark', 'fantasy'], tier: '高需要' },
+            { text: 'コマンドターン制JRPG', tags: ['story', 'fantasy', 'strategy'], tier: '王道' },
+            { text: 'タクティクスSRPG', tags: ['strategy', 'fantasy', 'story'], tier: '王道' },
+            { text: 'ハック＆スラッシュ', tags: ['action', 'replay', 'fantasy'], tier: '高需要' },
+            { text: 'ヴァンサバ系サバイバー', tags: ['action', 'replay', 'strategy'], tier: '高需要' },
+            { text: 'タワーディフェンス', tags: ['strategy', 'economy', 'craft'], tier: '王道' },
+            { text: 'FPS（一人称シューター）', tags: ['action', 'scifi', 'dark'], tier: '王道' },
+            { text: 'TPS（三人称シューター）', tags: ['action', 'scifi', 'explore'], tier: '王道' },
+            { text: '脱出シューター', tags: ['action', 'dark', 'economy'], tier: 'トレンド' },
+            { text: 'ステルスアクション', tags: ['dark', 'mystery', 'action'], tier: '王道' },
+            { text: '2Dプラットフォーマー', tags: ['action', 'explore', 'puzzle'], tier: '王道' },
+            { text: '3DアクションADV', tags: ['explore', 'action', 'puzzle'], tier: '王道' },
+            { text: 'モンスター収集・育成RPG', tags: ['cozy', 'fantasy', 'strategy'], tier: '王道' },
+            { text: 'ダンジョン探索RPG', tags: ['explore', 'fantasy', 'strategy'], tier: '王道' },
+            { text: 'リアルタイムストラテジー', tags: ['strategy', 'scifi', 'economy'], tier: '王道' },
+            { text: 'オートバトラー', tags: ['strategy', 'replay', 'economy'], tier: 'トレンド' },
+            { text: 'インクリメンタル・放置シム', tags: ['economy', 'replay', 'sim'], tier: 'トレンド' },
+            { text: '推理・探偵ミステリー', tags: ['mystery', 'story', 'puzzle'], tier: '王道' },
+            { text: 'ビジュアルノベルADV', tags: ['story', 'calm', 'mystery'], tier: '王道' },
+            { text: 'ポイント＆クリックADV', tags: ['story', 'mystery', 'puzzle'], tier: '王道' },
+            { text: '脱出・謎解きパズル', tags: ['puzzle', 'mystery', 'dark'], tier: '王道' },
+            { text: '落ち物・マッチ3パズル', tags: ['puzzle', 'action', 'replay'], tier: '王道' },
+            { text: '物理演算サンドボックス', tags: ['craft', 'surreal', 'puzzle'], tier: '高需要' },
+            { text: 'リズム・音楽アクション', tags: ['action', 'surreal', 'time'], tier: '王道' },
+            { text: '格闘・対戦アクション', tags: ['action', 'strategy'], tier: '王道' },
+            { text: 'レース・ドライビング', tags: ['action', 'time', 'scifi'], tier: '王道' },
+            { text: '協力パーティゲーム', tags: ['cozy', 'action', 'replay'], tier: '高需要' },
+            { text: '弾幕シューティング', tags: ['action', 'scifi', 'replay'], tier: '王道' },
+            { text: 'カードバトル（TCG風）', tags: ['strategy', 'economy', 'fantasy'], tier: '王道' },
+            // --- 個性派・最新インディートレンド ---
+            { text: '異常探し・8番出口系ループ', tags: ['dark', 'mystery', 'time'], tier: '個性派' },
+            { text: 'インベントリ整理RPG', tags: ['puzzle', 'strategy', 'economy'], tier: '個性派' },
+            { text: '検問・書類審査シム', tags: ['mystery', 'story', 'sim'], tier: '個性派' },
+            { text: 'ジオラマ箱庭クリエイター', tags: ['calm', 'cozy', 'craft'], tier: '個性派' },
+            { text: 'タイムループ調査ADV', tags: ['time', 'mystery', 'explore'], tier: '個性派' },
+            { text: 'イマーシブシム', tags: ['explore', 'strategy', 'scifi'], tier: '個性派' },
+            { text: '物理クライミング登山', tags: ['action', 'surreal', 'explore'], tier: '個性派' },
+            { text: 'ピンボール×ローグライト', tags: ['action', 'replay', 'surreal'], tier: '個性派' },
+            { text: 'ポーカー系ローグライト', tags: ['strategy', 'economy', 'replay'], tier: '個性派' },
+            { text: 'タイピング・言葉バトル', tags: ['action', 'puzzle', 'surreal'], tier: '個性派' },
+            { text: '監視カメラオペレーター', tags: ['dark', 'mystery', 'strategy'], tier: '個性派' },
+            { text: 'ウォーキングシム', tags: ['calm', 'story', 'explore'], tier: '個性派' },
+            { text: '非対称マルチ対戦（1対多）', tags: ['dark', 'action', 'strategy'], tier: '個性派' },
+            { text: '釣り＆図鑑コンプシム', tags: ['cozy', 'explore', 'calm'], tier: '個性派' },
+          ],
+          // 2: Unique Point (56種 — コアループ・制約・演出・協力・メタまで網羅)
+          [
+            { text: '音を出したら即アウト', tags: ['dark', 'action', 'mystery'] },
+            { text: '操作できるのは「影」だけ', tags: ['surreal', 'puzzle', 'dark'] },
+            { text: '時間が動くのは移動中だけ', tags: ['time', 'action', 'strategy'] },
+            { text: 'HPと所持金が同じ数値', tags: ['economy', 'strategy', 'action'] },
+            { text: 'マップを折り畳んで移動', tags: ['puzzle', 'surreal', 'explore'] },
+            { text: '攻撃手段が「写真撮影」のみ', tags: ['mystery', 'explore', 'surreal'] },
+            { text: 'アイテムは10秒で腐る', tags: ['time', 'craft', 'action'] },
+            { text: 'NPCがプレイヤーの嘘を記憶', tags: ['story', 'mystery', 'sim'] },
+            { text: 'ボスと会話して和解できる', tags: ['story', 'cozy', 'fantasy'] },
+            { text: '失敗するほど世界が美しくなる', tags: ['calm', 'story', 'surreal'] },
+            { text: '敵のセリフを足場にする', tags: ['surreal', 'puzzle', 'action'] },
+            { text: '毎ターン1つルールが増える', tags: ['strategy', 'time', 'replay'] },
+            { text: '重力方向をカードで切替', tags: ['puzzle', 'scifi', 'strategy'] },
+            { text: '武器がランダムに感情を持つ', tags: ['story', 'fantasy', 'action'] },
+            { text: '1画面だけで完結する世界', tags: ['puzzle', 'calm', 'sim'] },
+            { text: '記憶を捨てないと技を覚えられない', tags: ['story', 'dark', 'strategy'] },
+            { text: '光が当たる場所しか存在しない', tags: ['dark', 'puzzle', 'explore'] },
+            { text: 'セーブするたびに世界が変わる', tags: ['time', 'mystery', 'surreal'] },
+            { text: 'すべての物体を合体できる', tags: ['craft', 'sim', 'surreal'] },
+            { text: '敵の攻撃を「楽器」で弾く', tags: ['action', 'cozy', 'fantasy'] },
+            { text: '敵を倒すと味方が老いる', tags: ['time', 'dark', 'story'] },
+            { text: '主人公は絶対に走れない', tags: ['dark', 'puzzle', 'calm'] },
+            { text: '味方AIが嘘の指示をしてくる', tags: ['mystery', 'scifi', 'strategy'] },
+            { text: '画面外の敵しか攻撃できない', tags: ['surreal', 'action', 'puzzle'] },
+            { text: '昼は経営・夜は自分でダンジョン潜入', tags: ['economy', 'action', 'explore'] },
+            { text: '敵を仲間にすると弱点も引き継ぐ', tags: ['strategy', 'fantasy', 'replay'] },
+            { text: '残り時間がそのまま攻撃力になる', tags: ['time', 'action', 'replay'] },
+            { text: '視界の外でだけ物体が動く', tags: ['dark', 'puzzle', 'mystery'] },
+            { text: '装備を増やすほど移動が遅くなる', tags: ['strategy', 'action', 'economy'] },
+            { text: '攻撃手段は「パリィ跳ね返し」のみ', tags: ['action', 'strategy'] },
+            { text: 'マップ上の全てを壊して素材化', tags: ['craft', 'action', 'explore'] },
+            { text: '仲間のボイスチャットが敵に聞こえる', tags: ['dark', 'cozy', 'action'] },
+            { text: 'お金で敵を買収・寝返りさせる', tags: ['economy', 'strategy', 'sim'] },
+            { text: '主人公の体をパーツごとに換装', tags: ['scifi', 'craft', 'action'] },
+            { text: '天気と風向きが全物理に影響', tags: ['explore', 'craft', 'puzzle'] },
+            { text: '嘘の噂を広めて相場を操る', tags: ['economy', 'mystery', 'sim'] },
+            { text: 'ボスが行動を学習して毎回進化', tags: ['action', 'strategy', 'replay'] },
+            { text: '死んだ場所に前回の装備と幽霊が残る', tags: ['dark', 'explore', 'action'] },
+            { text: '2人のキャラを同時操作して攻略', tags: ['puzzle', 'action', 'cozy'] },
+            { text: '合成するとアイテム名も合体し効果変化', tags: ['craft', 'surreal', 'fantasy'] },
+            { text: 'レベルアップ時に既存スキルを1つ失う', tags: ['strategy', 'replay', 'dark'] },
+            { text: '攻撃するたびに自分の足場が崩れる', tags: ['action', 'puzzle', 'time'] },
+            { text: '全NPCに24時間スケジュールと人間関係', tags: ['sim', 'story', 'mystery'] },
+            { text: '画面上のルール文を書き換えて攻略', tags: ['puzzle', 'surreal', 'scifi'] },
+            { text: 'テトリス式カバン整理で能力コンボ', tags: ['puzzle', 'strategy', 'economy'] },
+            { text: '敵の視線をレーザーで可視化して誘導', tags: ['dark', 'puzzle', 'action'] },
+            { text: '毎ステージ1つだけ禁断のチート選択', tags: ['replay', 'strategy', 'surreal'] },
+            { text: '前周回の建築物が次の世界に残る', tags: ['craft', 'time', 'sim'] },
+            { text: '直接戦わず罠と地形だけで倒す', tags: ['strategy', 'puzzle', 'craft'] },
+            { text: '色や温度を吸収して別物体に移植', tags: ['puzzle', 'surreal', 'explore'] },
+            { text: '全行動がダイスやトランプで決まる', tags: ['strategy', 'replay', 'economy'] },
+            { text: '常に借金返済の締切が迫っている', tags: ['economy', 'time', 'sim'] },
+            { text: 'ミニゲームのスコアがそのまま火力に', tags: ['action', 'cozy', 'replay'] },
+            { text: '倒さずに「生態調査・撮影」で報酬', tags: ['explore', 'cozy', 'calm'] },
+            { text: '仲間の1人だけ裏切り者が混ざっている', tags: ['mystery', 'dark', 'strategy'] },
+            { text: '重力も摩擦もリアルタイムで調整可能', tags: ['scifi', 'puzzle', 'craft'] },
+          ]
+        ]
+      },
+      commercial: {
+        name: '売れ筋・王道ヒット狙い',
+        reels: [
+          [
+            { text: '剣と魔法の辺境開拓地', tags: ['fantasy', 'craft', 'explore'] },
+            { text: '崩壊後の終末サバイバル都市', tags: ['dark', 'craft', 'scifi'] },
+            { text: '宇宙コロニーの資源惑星', tags: ['scifi', 'sim', 'craft'] },
+            { text: '怪異が潜む日本の田舎町', tags: ['dark', 'mystery', 'explore'] },
+            { text: 'モンスターと暮らす牧場島', tags: ['cozy', 'fantasy', 'sim'] },
+            { text: '中世ファンタジーのギルド酒場', tags: ['fantasy', 'economy', 'sim'] },
+            { text: '地下ダンジョンと地上商店街', tags: ['fantasy', 'economy', 'explore'] },
+            { text: 'サイバーパンクの賞金稼ぎ街', tags: ['scifi', 'action', 'dark'] },
+            { text: '呪われた廃工場の回収任務', tags: ['dark', 'action', 'cozy'] },
+            { text: '大航海時代の未知の群島', tags: ['explore', 'economy', 'sim'] },
+            { text: '巨大メカが戦う軌道戦線', tags: ['scifi', 'action', 'strategy'] },
+            { text: '魔法薬と錬金術の工房通り', tags: ['fantasy', 'craft', 'economy'] },
+            { text: '深海探査と未知の巨大生物', tags: ['dark', 'explore', 'scifi'] },
+            { text: '蒸気機関の空飛ぶ要塞', tags: ['craft', 'strategy', 'fantasy'] },
+            { text: '戦国×妖怪の暗黒絵巻', tags: ['action', 'dark', 'fantasy'] },
+            { text: '星間貿易の宇宙ステーション', tags: ['scifi', 'economy', 'sim'] },
+            { text: '極寒の雪原サバイバル基地', tags: ['craft', 'sim', 'dark'] },
+            { text: '異世界転生スローライフ領地', tags: ['fantasy', 'cozy', 'sim'] },
+          ],
+          [
+            { text: 'ローグライクデッキ構築', tags: ['strategy', 'replay', 'fantasy'], tier: '高需要' },
+            { text: 'サバイバルクラフト', tags: ['craft', 'explore', 'sim'], tier: '高需要' },
+            { text: '自動化・工場建設シム', tags: ['craft', 'scifi', 'economy'], tier: '高需要' },
+            { text: 'コロニー運営シム', tags: ['sim', 'strategy', 'economy'], tier: '高需要' },
+            { text: '協力マルチホラー', tags: ['dark', 'action', 'cozy'], tier: 'トレンド' },
+            { text: 'お店・職業経営シム', tags: ['economy', 'sim', 'cozy'], tier: '高需要' },
+            { text: 'ローグライクアクション', tags: ['action', 'replay', 'strategy'], tier: '高需要' },
+            { text: 'ヴァンサバ系サバイバー', tags: ['action', 'replay', 'strategy'], tier: '高需要' },
+            { text: 'オートバトラー', tags: ['strategy', 'replay', 'economy'], tier: 'トレンド' },
+            { text: 'インクリメンタル・放置シム', tags: ['economy', 'replay', 'sim'], tier: 'トレンド' },
+            { text: 'アクションRPG', tags: ['action', 'fantasy', 'explore'], tier: '王道' },
+            { text: 'メトロイドヴァニア', tags: ['explore', 'action', 'fantasy'], tier: '王道' },
+            { text: 'ソウルライクアクション', tags: ['action', 'dark', 'fantasy'], tier: '高需要' },
+            { text: '農業・スローライフシム', tags: ['cozy', 'sim', 'craft'], tier: '高需要' },
+            { text: 'モンスター収集・育成RPG', tags: ['cozy', 'fantasy', 'strategy'], tier: '王道' },
+            { text: 'タワーディフェンス', tags: ['strategy', 'economy', 'craft'], tier: '王道' },
+            { text: '脱出シューター', tags: ['action', 'dark', 'economy'], tier: 'トレンド' },
+            { text: 'ポーカー系ローグライト', tags: ['strategy', 'economy', 'replay'], tier: '個性派' },
+            { text: 'インベントリ整理RPG', tags: ['puzzle', 'strategy', 'economy'], tier: '個性派' },
+            { text: 'ジオラマ箱庭クリエイター', tags: ['calm', 'cozy', 'craft'], tier: '個性派' },
+          ],
+          [
+            { text: '昼はお店経営・夜はダンジョン探索', tags: ['economy', 'action', 'explore'] },
+            { text: 'ビルド次第で画面が壊れる無限シナジー', tags: ['replay', 'strategy', 'action'] },
+            { text: 'テトリス式カバン整理で最強コンボ', tags: ['puzzle', 'strategy', 'economy'] },
+            { text: '近接ボイスチャットで笑い＆恐怖が拡散', tags: ['dark', 'cozy', 'action'] },
+            { text: '手作業から完全自動化へ進化する快感', tags: ['craft', 'economy', 'sim'] },
+            { text: '1プレイ15分で何度でも遊べる中毒ループ', tags: ['replay', 'action', 'strategy'] },
+            { text: '10秒クリップで面白さが伝わる物理ハプニング', tags: ['surreal', 'action', 'cozy'] },
+            { text: '敵を捕獲して拠点の労働力・仲間にできる', tags: ['sim', 'craft', 'cozy'] },
+            { text: 'リスクとリターンを賭ける脱出タイミング判断', tags: ['dark', 'economy', 'action'] },
+            { text: '装備やスキルを自由合成して独自ビルド作成', tags: ['craft', 'strategy', 'replay'] },
+            { text: '拠点の見た目が成長に合わせて豪華に変化', tags: ['sim', 'cozy', 'craft'] },
+            { text: 'シード値共有でフレンドとスコア競争', tags: ['replay', 'strategy'] },
+            { text: '毎回マップとイベントが変わる自動生成', tags: ['explore', 'replay', 'strategy'] },
+            { text: '制限時間内にノルマを稼ぐ借金返済ループ', tags: ['economy', 'time', 'sim'] },
+            { text: '数字がインフレして桁が跳ね上がる爽快感', tags: ['economy', 'replay', 'action'] },
+            { text: 'ソロでも最大4人協力でもバランス最適化', tags: ['cozy', 'action', 'sim'] },
+          ]
+        ]
+      },
+      indie: {
+        name: 'インディー実験作',
+        reels: [
+          [
+            { text: 'OSのデスクトップ画面', tags: ['scifi', 'surreal', 'mystery'] },
+            { text: '文字だけの迷宮', tags: ['puzzle', 'surreal'] },
+            { text: '白黒の絵本世界', tags: ['story', 'calm'] },
+            { text: 'バグで崩壊するゲーム内', tags: ['scifi', 'surreal', 'action'] },
+            { text: '深夜のコインランドリー', tags: ['calm', 'story', 'mystery'] },
+            { text: '1分後に滅ぶ惑星', tags: ['time', 'scifi', 'story'] },
+            { text: '無人の地下鉄ループ', tags: ['dark', 'mystery', 'time'] },
+            { text: '誰かの古い日記帳', tags: ['story', 'calm', 'mystery'] },
+            { text: '音が色として見える街', tags: ['surreal', 'explore'] },
+            { text: '捨てられた家電の墓場', tags: ['craft', 'scifi', 'story'] },
+            { text: '紙飛行機だけの空', tags: ['calm', 'explore'] },
+            { text: '嘘しか存在しない村', tags: ['mystery', 'story'] },
+            { text: 'スプレッドシートの王国', tags: ['economy', 'surreal', 'sim'] },
+            { text: '記憶が欠けた写真アルバム', tags: ['story', 'mystery', 'calm'] },
+            { text: '自動販売機が神様の街', tags: ['surreal', 'economy', 'cozy'] },
+            { text: '2Dと3Dが交差する美術館', tags: ['puzzle', 'surreal', 'explore'] },
+          ],
+          [
+            { text: 'メタフィクションADV', tags: ['surreal', 'story', 'mystery'], tier: '個性派' },
+            { text: 'ワンボタンアクション', tags: ['action', 'time'], tier: '個性派' },
+            { text: 'ルール改変パズル', tags: ['puzzle', 'surreal'], tier: '個性派' },
+            { text: 'タイムループ調査ADV', tags: ['time', 'mystery', 'explore'], tier: '個性派' },
+            { text: '検問・書類審査シム', tags: ['mystery', 'story', 'sim'], tier: '個性派' },
+            { text: 'タイピング・言葉バトル', tags: ['action', 'puzzle', 'scifi'], tier: '個性派' },
+            { text: 'ウォーキングシム', tags: ['calm', 'explore', 'story'], tier: '個性派' },
+            { text: 'サウンド探索ゲーム', tags: ['explore', 'surreal'], tier: '個性派' },
+            { text: 'ミニマル経営シム', tags: ['economy', 'sim'], tier: '高需要' },
+            { text: 'ドット絵ローグライト', tags: ['action', 'replay'], tier: '高需要' },
+            { text: 'ポーカー系ローグライト', tags: ['strategy', 'economy', 'replay'], tier: '個性派' },
+            { text: '非対称パズル', tags: ['puzzle', 'strategy'], tier: '個性派' },
+            { text: '物理クライミング登山', tags: ['action', 'surreal'], tier: '個性派' },
+            { text: 'インクリメンタル・放置シム', tags: ['economy', 'replay'], tier: 'トレンド' },
+          ],
+          [
+            { text: 'UIパーツを敵に投げつける', tags: ['surreal', 'action'] },
+            { text: 'ウィンドウのサイズがマップ幅', tags: ['puzzle', 'scifi', 'surreal'] },
+            { text: 'プレイ時間がそのまま寿命', tags: ['time', 'story'] },
+            { text: 'ボタンを離した瞬間に発動', tags: ['action', 'puzzle'] },
+            { text: '色覚を切り替えて謎を解く', tags: ['puzzle', 'surreal'] },
+            { text: '前の周回の自分が敵になる', tags: ['time', 'action', 'strategy'] },
+            { text: '言葉を分解してアイテム化', tags: ['puzzle', 'craft', 'story'] },
+            { text: 'マイク音声で世界を揺らす', tags: ['surreal', 'action'] },
+            { text: 'チュートリアルが嘘をつく', tags: ['mystery', 'surreal'] },
+            { text: 'クリアするとデータが消える', tags: ['story', 'dark'] },
+            { text: '画面のルール文を直接書き換える', tags: ['puzzle', 'surreal'] },
+            { text: 'BGMのBPMが世界の物理速度', tags: ['action', 'surreal', 'time'] },
+            { text: 'カメラの遠近法で物体のサイズ変化', tags: ['puzzle', 'surreal'] },
+            { text: '設定画面のスライダーが攻略の鍵', tags: ['surreal', 'puzzle', 'scifi'] },
+          ]
+        ]
+      },
+      horror: {
+        name: 'ホラー＆ミステリー',
+        reels: [
+          [
+            { text: '深夜の無人水族館', tags: ['dark', 'explore', 'mystery'] },
+            { text: '霧に閉ざされた洋館', tags: ['dark', 'mystery'] },
+            { text: '放送終了後のテレビ局', tags: ['dark', 'scifi', 'mystery'] },
+            { text: '13階のある廃病院', tags: ['dark', 'story'] },
+            { text: '雪山の閉鎖ロッジ', tags: ['mystery', 'dark', 'story'] },
+            { text: '海底の放棄基地', tags: ['scifi', 'dark', 'explore'] },
+            { text: '真夜中の移動遊園地', tags: ['dark', 'surreal'] },
+            { text: '古びた写真館', tags: ['mystery', 'story', 'dark'] },
+            { text: '誰も降りない夜行バス', tags: ['dark', 'time', 'mystery'] },
+            { text: '鏡だらけの地下劇場', tags: ['surreal', 'dark'] },
+            { text: '地図に載っていない限界集落', tags: ['dark', 'mystery', 'explore'] },
+            { text: '都市伝説の解体事務所', tags: ['mystery', 'story', 'dark'] },
+            { text: '深夜のマンモス団地', tags: ['dark', 'mystery'] },
+            { text: '事故物件の清掃現場', tags: ['dark', 'sim', 'mystery'] },
+            { text: '閉鎖された地下鉄の最終便', tags: ['dark', 'time', 'mystery'] },
+            { text: '声だけが響く無人の灯台', tags: ['dark', 'story', 'explore'] },
+          ],
+          [
+            { text: 'サバイバルホラー', tags: ['dark', 'explore'], tier: '高需要' },
+            { text: '協力マルチホラー', tags: ['dark', 'action'], tier: 'トレンド' },
+            { text: '異常探し・8番出口系ループ', tags: ['mystery', 'time', 'dark'], tier: '個性派' },
+            { text: '一人称ステルスホラー', tags: ['dark', 'action'], tier: '高需要' },
+            { text: '監視カメラオペレーター', tags: ['dark', 'strategy', 'mystery'], tier: '個性派' },
+            { text: '推理・探偵ミステリー', tags: ['mystery', 'story'], tier: '王道' },
+            { text: 'オカルト調査ADV', tags: ['mystery', 'story', 'dark'], tier: '高需要' },
+            { text: 'サウンドノベル', tags: ['story', 'dark'], tier: '王道' },
+            { text: '非対称マルチ対戦（1対多）', tags: ['dark', 'action', 'strategy'], tier: '個性派' },
+            { text: '懐中電灯探索2D', tags: ['dark', 'explore'], tier: '王道' },
+            { text: '心理ホラーウォーキング', tags: ['dark', 'story'], tier: '高需要' },
+            { text: '脱出・謎解きパズル', tags: ['puzzle', 'dark', 'mystery'], tier: '王道' },
+            { text: 'ローグライトホラー', tags: ['dark', 'replay', 'strategy'], tier: '高需要' },
+            { text: '検問・異常判別シム', tags: ['dark', 'mystery', 'sim'], tier: '個性派' },
+          ],
+          [
+            { text: 'まばたきすると敵が近づく', tags: ['dark', 'time', 'action'] },
+            { text: '心拍数が上がると画面が歪む', tags: ['dark', 'surreal'] },
+            { text: '鏡越しにしか怪異が見えない', tags: ['dark', 'mystery', 'puzzle'] },
+            { text: '電池と体力が共有ゲージ', tags: ['dark', 'strategy'] },
+            { text: '犯人が毎回ランダムに変わる', tags: ['mystery', 'replay'] },
+            { text: '嘘の証言だけ赤くノイズが走る', tags: ['mystery', 'scifi'] },
+            { text: '後ろを振り向くと部屋が変わる', tags: ['surreal', 'dark', 'puzzle'] },
+            { text: 'カメラのフラッシュだけが武器', tags: ['dark', 'action'] },
+            { text: '自分の足音が敵を呼び寄せる', tags: ['dark', 'action'] },
+            { text: 'メモに書いた言葉が現実になる', tags: ['surreal', 'mystery', 'story'] },
+            { text: '味方の声を真似る擬態モンスター', tags: ['dark', 'mystery', 'action'] },
+            { text: '視界に入る異常を写真で報告する', tags: ['mystery', 'dark'] },
+            { text: 'ラジオの周波数を合わせると霊が喋る', tags: ['dark', 'mystery', 'story'] },
+            { text: 'セーブデータ自体が呪われて変質する', tags: ['dark', 'surreal'] },
+          ]
+        ]
+      },
+      cozy: {
+        name: 'ほのぼの＆クラフト',
+        reels: [
+          [
+            { text: '森の小さなパン屋さん', tags: ['cozy', 'economy', 'craft'] },
+            { text: '星を釣る海辺の村', tags: ['cozy', 'calm', 'explore'] },
+            { text: '魔法の植物園', tags: ['cozy', 'fantasy', 'craft'] },
+            { text: '動物たちの郵便局', tags: ['cozy', 'sim', 'story'] },
+            { text: '空飛ぶキャンピングカー', tags: ['cozy', 'explore', 'craft'] },
+            { text: '雨宿りの喫茶店', tags: ['calm', 'cozy', 'story'] },
+            { text: '雲の羊を飼う牧場', tags: ['cozy', 'sim', 'fantasy'] },
+            { text: '四季を旅する花屋', tags: ['calm', 'cozy', 'economy'] },
+            { text: 'ぬいぐるみ修理工房', tags: ['craft', 'cozy', 'story'] },
+            { text: '温泉宿の番頭さん', tags: ['cozy', 'economy', 'sim'] },
+            { text: '猫が集まる古民家カフェ', tags: ['cozy', 'economy', 'calm'] },
+            { text: '小さな島の水族館館長', tags: ['cozy', 'sim', 'explore'] },
+            { text: '星降る丘の天文台', tags: ['calm', 'story', 'cozy'] },
+            { text: '森のキッチンカー食堂', tags: ['cozy', 'economy', 'craft'] },
+            { text: '小人のドールハウス建築', tags: ['craft', 'cozy', 'calm'] },
+          ],
+          [
+            { text: '農業・スローライフシム', tags: ['cozy', 'sim'], tier: '高需要' },
+            { text: 'お店・職業経営シム', tags: ['economy', 'cozy'], tier: '高需要' },
+            { text: 'ジオラマ箱庭クリエイター', tags: ['calm', 'craft', 'sim'], tier: '個性派' },
+            { text: 'クラフト＆建築シム', tags: ['craft', 'cozy'], tier: '高需要' },
+            { text: '釣り＆図鑑コンプシム', tags: ['explore', 'cozy', 'calm'], tier: '個性派' },
+            { text: 'お料理・調合パズル', tags: ['puzzle', 'cozy', 'craft'], tier: '王道' },
+            { text: 'ほのぼの配達アクション', tags: ['cozy', 'action'], tier: '王道' },
+            { text: '街づくり・村おこしシム', tags: ['sim', 'cozy', 'economy'], tier: '王道' },
+            { text: 'モンスター育成・ふれあい', tags: ['cozy', 'sim', 'fantasy'], tier: '王道' },
+            { text: 'お片付け・整理パズル', tags: ['calm', 'puzzle', 'cozy'], tier: 'トレンド' },
+            { text: '音楽づくりサンドボックス', tags: ['calm', 'surreal', 'cozy'], tier: '個性派' },
+            { text: 'インクリメンタル・癒やし放置', tags: ['calm', 'cozy', 'replay'], tier: 'トレンド' },
+          ],
+          [
+            { text: 'お客の気分でレシピが変化', tags: ['cozy', 'story', 'economy'] },
+            { text: '天気によって採れる素材が変わる', tags: ['calm', 'craft', 'explore'] },
+            { text: '家具の配置でBGMが変化', tags: ['cozy', 'surreal', 'calm'] },
+            { text: '失敗料理が可愛い精霊になる', tags: ['cozy', 'fantasy', 'craft'] },
+            { text: '季節が5分で1周する', tags: ['time', 'calm', 'sim'] },
+            { text: '住人全員と手紙で交流する', tags: ['story', 'cozy'] },
+            { text: '戦わずにハグや会話で解決', tags: ['cozy', 'story'] },
+            { text: '拾ったガラクタが全部家具になる', tags: ['craft', 'cozy', 'explore'] },
+            { text: 'リアルタイムの現在時刻・天気と連動', tags: ['calm', 'cozy', 'sim'] },
+            { text: '動物たちが勝手に手伝ってハプニング', tags: ['cozy', 'sim', 'action'] },
+            { text: '作った料理や作品を写真で図鑑保存', tags: ['cozy', 'craft', 'calm'] },
+            { text: 'BGMに合わせて植物がリズムよく育つ', tags: ['cozy', 'calm', 'surreal'] },
+          ]
+        ]
+      },
+      jam: {
+        name: 'ゲームジャム短期',
+        reels: [
+          [
+            { text: '30秒で沈む島', tags: ['time', 'action'] },
+            { text: '1部屋だけの地下牢', tags: ['puzzle', 'dark'] },
+            { text: '暴走するエレベーター', tags: ['action', 'time', 'scifi'] },
+            { text: '伸びすぎるスライム', tags: ['action', 'surreal', 'cozy'] },
+            { text: '真夜中のコンビニレジ', tags: ['economy', 'time', 'cozy'] },
+            { text: '回転し続ける迷路', tags: ['puzzle', 'action'] },
+            { text: '爆弾を抱えた配達員', tags: ['action', 'time'] },
+            { text: '100匹のペンギン行進', tags: ['cozy', 'strategy'] },
+            { text: '落ちてくる空の破片', tags: ['action', 'fantasy'] },
+            { text: '壊れた自動販売機', tags: ['surreal', 'puzzle', 'economy'] },
+            { text: 'ブレーキが壊れた台車', tags: ['action', 'time', 'surreal'] },
+            { text: '眠気と戦う深夜の警備員', tags: ['time', 'dark', 'puzzle'] },
+            { text: '磁石だけでできた工場', tags: ['puzzle', 'scifi', 'craft'] },
+            { text: '1ドットだけ足りない世界', tags: ['puzzle', 'surreal'] },
+          ],
+          [
+            { text: 'ハイスコアアーケード', tags: ['action', 'replay'], tier: '王道' },
+            { text: '1画面パズル', tags: ['puzzle', 'calm'], tier: '王道' },
+            { text: '1分タイムアタック', tags: ['time', 'action'], tier: '王道' },
+            { text: '物理バランスゲーム', tags: ['puzzle', 'surreal'], tier: '高需要' },
+            { text: 'ミニヴァンサバ系', tags: ['action', 'replay'], tier: '高需要' },
+            { text: '反射神経ミニゲーム', tags: ['action', 'time'], tier: '王道' },
+            { text: 'ミニローグライト', tags: ['strategy', 'replay'], tier: '高需要' },
+            { text: 'シンプルクリッカー', tags: ['economy', 'replay'], tier: 'トレンド' },
+            { text: 'ワンルーム脱出', tags: ['mystery', 'puzzle'], tier: '王道' },
+            { text: 'ミニタワーディフェンス', tags: ['strategy', 'economy'], tier: '王道' },
+            { text: 'ピンボール×アクション', tags: ['action', 'surreal'], tier: '個性派' },
+            { text: '落ち物マージパズル', tags: ['puzzle', 'replay'], tier: '高需要' },
+          ],
+          [
+            { text: '操作はクリック1つだけ', tags: ['action', 'puzzle'] },
+            { text: '10秒ごとに操作が反転', tags: ['time', 'action', 'surreal'] },
+            { text: '敵を倒すほど自機が巨大化', tags: ['action', 'surreal'] },
+            { text: 'ミスするほどスピードアップ', tags: ['action', 'time'] },
+            { text: '画面の端と端が繋がっている', tags: ['puzzle', 'action'] },
+            { text: 'スコアを通貨にして強化購入', tags: ['economy', 'strategy'] },
+            { text: '1回しかジャンプできない', tags: ['puzzle', 'action'] },
+            { text: '色を変えると当たり判定が変化', tags: ['puzzle', 'action'] },
+            { text: '撃った弾の反動だけで移動する', tags: ['action', 'puzzle'] },
+            { text: '1ボタン長押しで全部の行動を制御', tags: ['action', 'time'] },
+            { text: '画面全体を傾けて物理オブジェクト移動', tags: ['puzzle', 'action'] },
+            { text: '敵と同じ動きをすると無敵になる', tags: ['action', 'puzzle', 'time'] },
+          ]
+        ]
+      }
+    };
+
+    const STORAGE_KEY = 'dev_jackpot_777_v2';
+    const LEGACY_STORAGE_KEY = 'dev_jackpot_777_v1';
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      packKey: 'standard',
+      reelsData: [[], [], []], // cloned active items per reel
+      coins: 500,
+      fever: 0,           // 0..100
+      feverSpinsLeft: 0,  // >0 when in Gold Fever mode
+      manualMode: false,  // false = AUTO, true = 目押し STOP
+      soundOn: true,
+      held: [false, false, false],
+      spinning: false,
+      currentResult: null,
+      history: [],        // { id, theme, genre, unique, rank, pitch, starred, time }
+      vaultFilter: 'all',
+      editorTab: 0,
+    };
+
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (typeof parsed.coins === 'number') state.coins = Math.max(0, parsed.coins);
+          if (typeof parsed.fever === 'number') state.fever = Math.min(100, Math.max(0, parsed.fever));
+          if (typeof parsed.feverSpinsLeft === 'number') state.feverSpinsLeft = Math.max(0, parsed.feverSpinsLeft);
+          if (typeof parsed.soundOn === 'boolean') state.soundOn = parsed.soundOn;
+          if (Array.isArray(parsed.history)) state.history = parsed.history.slice(0, 80);
+          if (parsed.packKey && PRESET_PACKS[parsed.packKey]) state.packKey = parsed.packKey;
+          if (parsed.customReels && Array.isArray(parsed.customReels) && parsed.customReels.length === 3) {
+            state.reelsData = parsed.customReels;
+            return;
+          }
+        } else {
+          // Migrate coins, fever & saved idea vault from v1 while upgrading to expanded v2 reel pools!
+          const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (legacyRaw) {
+            const legacy = JSON.parse(legacyRaw);
+            if (typeof legacy.coins === 'number') state.coins = Math.max(0, legacy.coins);
+            if (typeof legacy.fever === 'number') state.fever = Math.min(100, Math.max(0, legacy.fever));
+            if (typeof legacy.feverSpinsLeft === 'number') state.feverSpinsLeft = Math.max(0, legacy.feverSpinsLeft);
+            if (typeof legacy.soundOn === 'boolean') state.soundOn = legacy.soundOn;
+            if (Array.isArray(legacy.history)) state.history = legacy.history.slice(0, 80);
+            if (legacy.packKey && PRESET_PACKS[legacy.packKey]) state.packKey = legacy.packKey;
+          }
+        }
+      } catch (e) {}
+      applyPack(state.packKey, false);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          packKey: state.packKey,
+          coins: state.coins,
+          fever: state.fever,
+          feverSpinsLeft: state.feverSpinsLeft,
+          soundOn: state.soundOn,
+          history: state.history.slice(0, 60),
+          customReels: state.reelsData,
+        }));
+      } catch (e) {}
+    }
+
+    function applyPack(packKey, rebuildTextures = true) {
+      state.packKey = packKey;
+      const src = PRESET_PACKS[packKey] || PRESET_PACKS.standard;
+      state.reelsData = src.reels.map(arr => arr.map(it => ({ text: it.text, tags: [...it.tags], tier: it.tier || '' })));
+      state.held = [false, false, false];
+      saveState();
+      if (rebuildTextures && window._reinitReels) {
+        window._reinitReels();
+      }
+    }
+
+    // =========================================================================
+    // 3. PROCEDURAL WEB AUDIO CASINO SOUND ENGINE
+    // =========================================================================
+    class CasinoAudio {
+      constructor() {
+        this.ctx = null;
+      }
+      ensure() {
+        if (!state.soundOn) return null;
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+      playLeverPull() {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        // Mechanical ratchet clicks
+        for (let i = 0; i < 4; i++) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(160 + i * 35, now + i * 0.045);
+          osc.frequency.exponentialRampToValueAtTime(70, now + i * 0.045 + 0.04);
+          gain.gain.setValueAtTime(0.16, now + i * 0.045);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.045);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(now + i * 0.045);
+          osc.stop(now + i * 0.045 + 0.05);
+        }
+        // Spring release clunk
+        const osc2 = ctx.createOscillator();
+        const g2 = ctx.createGain();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(130, now + 0.19);
+        osc2.frequency.exponentialRampToValueAtTime(48, now + 0.34);
+        g2.gain.setValueAtTime(0.28, now + 0.19);
+        g2.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc2.connect(g2).connect(ctx.destination);
+        osc2.start(now + 0.19);
+        osc2.stop(now + 0.36);
+      }
+      playTick(pitchBoost = 0) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(520 + pitchBoost * 90, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.02);
+        gain.gain.setValueAtTime(0.035, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.025);
+      }
+      playReelStop(reelIdx) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        // Heavy mechanical lock thud
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        const base = [150, 175, 210][reelIdx] || 170;
+        osc.frequency.setValueAtTime(base, now);
+        osc.frequency.exponentialRampToValueAtTime(52, now + 0.11);
+        gain.gain.setValueAtTime(0.26, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.13);
+
+        // Bright chime accent
+        const chime = ctx.createOscillator();
+        const cg = ctx.createGain();
+        chime.type = 'sine';
+        const notes = [523.25, 659.25, 783.99];
+        chime.frequency.setValueAtTime(notes[reelIdx] || 659.25, now);
+        cg.gain.setValueAtTime(0.1, now);
+        cg.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        chime.connect(cg).connect(ctx.destination);
+        chime.start(now);
+        chime.stop(now + 0.24);
+      }
+      playHoldToggle(isHeld) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(isHeld ? 587 : 440, now);
+        osc.frequency.setValueAtTime(isHeld ? 880 : 330, now + 0.05);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+      playWinFanfare(rank) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const isBig = rank === 'SSR' || rank === 'S';
+        const notes = rank === 'SSR'
+          ? [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5, 1318.5]
+          : rank === 'S'
+          ? [523.25, 659.25, 783.99, 1046.5]
+          : rank === 'A'
+          ? [440, 554.37, 659.25, 880]
+          : [440, 523.25, 659.25];
+
+        notes.forEach((freq, idx) => {
+          const t = now + idx * (isBig ? 0.085 : 0.09);
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = isBig ? 'sawtooth' : 'triangle';
+          // gentle lowpass for warm brassy chime
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(isBig ? 2400 : 1800, t);
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.11, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + (idx === notes.length - 1 ? 0.55 : 0.22));
+          osc.connect(filter).connect(gain).connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.58);
+        });
+
+        // Coin clinks
+        const coinCount = rank === 'SSR' ? 12 : rank === 'S' ? 8 : rank === 'A' ? 5 : 2;
+        for (let i = 0; i < coinCount; i++) {
+          const t = now + 0.18 + i * 0.065;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(2200 + Math.random() * 900, t);
+          osc.frequency.exponentialRampToValueAtTime(3400, t + 0.05);
+          g.gain.setValueAtTime(0.055, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+          osc.connect(g).connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.1);
+        }
+      }
+    }
+    const audio = new CasinoAudio();
+
+    // =========================================================================
+    // 4. SYNERGY SCORING & GAME PITCH GENERATOR
+    // =========================================================================
+    function evaluateCombo(themeObj, genreObj, uniqueObj, isFever) {
+      const tTags = new Set(themeObj.tags || []);
+      const gTags = new Set(genreObj.tags || []);
+      const uTags = new Set(uniqueObj.tags || []);
+
+      let overlap = 0;
+      tTags.forEach(t => { if (gTags.has(t)) overlap++; if (uTags.has(t)) overlap++; });
+      gTags.forEach(t => { if (uTags.has(t)) overlap++; });
+
+      // Surprise bonus: contrasting combos can also be brilliant!
+      const luckyRoll = Math.random() + (isFever ? 0.28 : 0);
+      const score = overlap * 1.15 + luckyRoll * 2.2;
+
+      let rank = 'B';
+      let payout = 15;
+      let flavor = 'バランスの良い手堅い企画！まずはプロトタイプから。';
+
+      if (score >= 4.2) {
+        rank = 'SSR';
+        payout = isFever ? 160 : 100;
+        flavor = '奇跡のケミストリー！！即ゲームジャム優勝級の神企画！';
+      } else if (score >= 3.1) {
+        rank = 'S';
+        payout = isFever ? 90 : 55;
+        flavor = '強烈なフックと世界観が噛み合うヒット作の予感！';
+      } else if (score >= 2.15) {
+        rank = 'A';
+        payout = isFever ? 50 : 30;
+        flavor = '個性が際立つ注目作！独自のプレイフィールが生まれそう。';
+      } else if (score < 1.35) {
+        rank = 'C';
+        payout = 10;
+        flavor = '異色の組み合わせ！逆転の発想でカルト的人気作になるかも？';
+      }
+
+      const tierNote = genreObj.tier ? `[${genreObj.tier}] ` : '';
+      const pitch = `${tierNote}『${themeObj.text}』を舞台にした「${genreObj.text}」—— しかも【${uniqueObj.text}】が光る一本！ ${flavor}`;
+      return { rank, payout, pitch };
+    }
+
+    // =========================================================================
+    // 5. LINEAR ALGEBRA (COLUMN-MAJOR 4x4 & 3x3 NORMAL MATRIX)
+    // =========================================================================
+    function mat4Create() {
+      const m = new Float32Array(16);
+      m[0] = m[5] = m[10] = m[15] = 1;
+      return m;
+    }
+    function mat4Identity(m) {
+      m.fill(0);
+      m[0] = m[5] = m[10] = m[15] = 1;
+      return m;
+    }
+    function mat4Perspective(out, fovy, aspect, near, far) {
+      const f = 1.0 / Math.tan(fovy / 2);
+      const nf = 1 / (near - far);
+      out.fill(0);
+      out[0] = f / aspect;
+      out[5] = f;
+      out[10] = (far + near) * nf;
+      out[11] = -1;
+      out[14] = 2 * far * near * nf;
+      return out;
+    }
+    function mat4LookAt(out, eye, center, up) {
+      let zx = eye[0] - center[0], zy = eye[1] - center[1], zz = eye[2] - center[2];
+      let len = Math.hypot(zx, zy, zz) || 1;
+      zx /= len; zy /= len; zz /= len;
+
+      let xx = up[1] * zz - up[2] * zy;
+      let xy = up[2] * zx - up[0] * zz;
+      let xz = up[0] * zy - up[1] * zx;
+      len = Math.hypot(xx, xy, xz) || 1;
+      xx /= len; xy /= len; xz /= len;
+
+      const yx = zy * xz - zz * xy;
+      const yy = zz * xx - zx * xz;
+      const yz = zx * xy - zy * xx;
+
+      out[0] = xx; out[1] = yx; out[2] = zx; out[3] = 0;
+      out[4] = xy; out[5] = yy; out[6] = zy; out[7] = 0;
+      out[8] = xz; out[9] = yz; out[10] = zz; out[11] = 0;
+      out[12] = -(xx * eye[0] + xy * eye[1] + xz * eye[2]);
+      out[13] = -(yx * eye[0] + yy * eye[1] + yz * eye[2]);
+      out[14] = -(zx * eye[0] + zy * eye[1] + zz * eye[2]);
+      out[15] = 1;
+      return out;
+    }
+    function mat4Mul(out, a, b) {
+      const res = new Float32Array(16);
+      for (let c = 0; c < 4; c++) {
+        for (let r = 0; r < 4; r++) {
+          res[c * 4 + r] =
+            a[0 * 4 + r] * b[c * 4 + 0] +
+            a[1 * 4 + r] * b[c * 4 + 1] +
+            a[2 * 4 + r] * b[c * 4 + 2] +
+            a[3 * 4 + r] * b[c * 4 + 3];
+        }
+      }
+      out.set(res);
+      return out;
+    }
+    function mat4Translate(out, x, y, z) {
+      const t = mat4Create();
+      t[12] = x; t[13] = y; t[14] = z;
+      return mat4Mul(out, out, t);
+    }
+    function mat4Scale(out, x, y, z) {
+      const s = mat4Create();
+      s[0] = x; s[5] = y; s[10] = z;
+      return mat4Mul(out, out, s);
+    }
+    function mat4RotateX(out, rad) {
+      const c = Math.cos(rad), s = Math.sin(rad);
+      const r = mat4Create();
+      r[5] = c; r[6] = s; r[9] = -s; r[10] = c;
+      return mat4Mul(out, out, r);
+    }
+    function mat4RotateY(out, rad) {
+      const c = Math.cos(rad), s = Math.sin(rad);
+      const r = mat4Create();
+      r[0] = c; r[2] = -s; r[8] = s; r[10] = c;
+      return mat4Mul(out, out, r);
+    }
+    function mat4RotateZ(out, rad) {
+      const c = Math.cos(rad), s = Math.sin(rad);
+      const r = mat4Create();
+      r[0] = c; r[1] = s; r[4] = -s; r[5] = c;
+      return mat4Mul(out, out, r);
+    }
+    function mat3NormalFromMat4(m) {
+      // True column-major inverse-transpose (cofactor matrix / det) of upper-left 3x3
+      const a00 = m[0], a01 = m[1], a02 = m[2];
+      const a10 = m[4], a11 = m[5], a12 = m[6];
+      const a20 = m[8], a21 = m[9], a22 = m[10];
+
+      const c00 = a11 * a22 - a12 * a21;
+      const c01 = a12 * a20 - a10 * a22;
+      const c02 = a10 * a21 - a11 * a20;
+
+      const c10 = a21 * a02 - a22 * a01;
+      const c11 = a22 * a00 - a20 * a02;
+      const c12 = a20 * a01 - a21 * a00;
+
+      const c20 = a01 * a12 - a02 * a11;
+      const c21 = a02 * a10 - a00 * a12;
+      const c22 = a00 * a11 - a01 * a10;
+
+      const det = a00 * c00 + a01 * c01 + a02 * c02;
+      if (Math.abs(det) < 1e-8) return new Float32Array([1,0,0, 0,1,0, 0,0,1]);
+      const invDet = 1.0 / det;
+      return new Float32Array([
+        c00 * invDet, c01 * invDet, c02 * invDet,
+        c10 * invDet, c11 * invDet, c12 * invDet,
+        c20 * invDet, c21 * invDet, c22 * invDet,
+      ]);
+    }
+    function projectPoint(worldPos, vpMat, width, height) {
+      const x = worldPos[0], y = worldPos[1], z = worldPos[2];
+      const cx = vpMat[0]*x + vpMat[4]*y + vpMat[8]*z + vpMat[12];
+      const cy = vpMat[1]*x + vpMat[5]*y + vpMat[9]*z + vpMat[13];
+      const cw = vpMat[3]*x + vpMat[7]*y + vpMat[11]*z + vpMat[15];
+      if (cw <= 0.001) return null;
+      return {
+        x: (cx / cw * 0.5 + 0.5) * width,
+        y: (1.0 - (cy / cw * 0.5 + 0.5)) * height,
+      };
+    }
+
+    // =========================================================================
+    // 6. WEBGL 3D ENGINE & CASINO SCENE
+    // =========================================================================
+    const canvas = document.getElementById('glCanvas');
+    const gl = canvas.getContext('webgl', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+    if (!gl) {
+      document.body.innerHTML = '<div style="padding:32px;color:#f6d57a;text-align:center;">WebGLが利用できませんでした。ブラウザ設定をご確認ください。</div>';
+      return;
+    }
+
+    function compileShader(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        console.error(gl.getShaderInfoLog(sh));
+        throw new Error('Shader compile error');
+      }
+      return sh;
+    }
+    function createProgram(vsSrc, fsSrc) {
+      const p = gl.createProgram();
+      gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
+      gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+        console.error(gl.getProgramInfoLog(p));
+        throw new Error('Program link error');
+      }
+      return p;
+    }
+
+    // --- Shader 1: Procedural Luxury Casino Hall Backdrop ---
+    const bgProg = createProgram(`
+      attribute vec2 aPos;
+      varying vec2 vUv;
+      void main() {
+        vUv = aPos * 0.5 + 0.5;
+        gl_Position = vec4(aPos, 0.999, 1.0);
+      }
+    `, `
+      precision mediump float;
+      varying vec2 vUv;
+      uniform float uTime;
+      uniform float uAspect;
+      uniform float uFever;
+      uniform float uWinFlash;
+
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+
+      void main() {
+        vec2 uv = vUv;
+        vec2 p = (uv - 0.5) * vec2(uAspect, 1.0);
+
+        // Deep burgundy velvet theater backdrop
+        vec3 deepBg = mix(vec3(0.08, 0.02, 0.03), vec3(0.16, 0.07, 0.02), uFever);
+        vec3 midVelvet = mix(vec3(0.30, 0.04, 0.07), vec3(0.42, 0.19, 0.03), uFever);
+
+        // Pleated velvet curtain folds on left & right wings
+        float curtainMask = smoothstep(0.15, 0.85, abs(p.x));
+        float foldFreq = 18.0;
+        float folds = 0.5 + 0.5 * sin(p.x * foldFreq + sin(p.y * 2.5 + uTime * 0.3) * 0.4);
+        folds = pow(folds, 1.6);
+
+        vec3 col = mix(deepBg, midVelvet * (0.45 + 0.75 * folds), curtainMask * 0.85);
+
+        // Art-Deco radial sunburst behind cabinet
+        float dist = length(p - vec2(0.0, 0.04));
+        float ang = atan(p.y - 0.04, p.x);
+        float rays = 0.5 + 0.5 * sin(ang * 14.0 + uTime * (0.25 + uFever * 1.1));
+        float radialGlow = exp(-dist * 2.2) * (0.35 + 0.35 * rays);
+        vec3 goldGlow = mix(vec3(0.95, 0.68, 0.24), vec3(1.0, 0.88, 0.38), uFever);
+        col += goldGlow * radialGlow * (0.52 + uFever * 0.45 + uWinFlash * 0.65);
+
+        // Sweeping casino spotlight cones from ceiling
+        float spot1X = sin(uTime * 0.45) * 0.45;
+        float spot2X = -sin(uTime * 0.37 + 1.4) * 0.48;
+        float cone1 = smoothstep(0.38, 0.0, abs(p.x - spot1X * (1.0 - uv.y))) * smoothstep(0.05, 0.98, uv.y);
+        float cone2 = smoothstep(0.36, 0.0, abs(p.x - spot2X * (1.0 - uv.y))) * smoothstep(0.05, 0.98, uv.y);
+        col += vec3(1.0, 0.82, 0.45) * (cone1 + cone2) * (0.11 + uFever * 0.12);
+
+        // Floating golden & emerald casino bokeh lights
+        for (int i = 0; i < 14; i++) {
+          float fi = float(i);
+          float h1 = hash(vec2(fi, 1.7));
+          float h2 = hash(vec2(fi, 4.3));
+          float bx = (h1 - 0.5) * uAspect * 1.15 + sin(uTime * (0.25 + h2 * 0.4) + fi) * 0.06;
+          float by = fract(h2 + uTime * (0.015 + h1 * 0.02)) - 0.5;
+          float r = 0.02 + hash(vec2(fi, 9.1)) * 0.048;
+          float d = length(p - vec2(bx, by));
+          float bokeh = smoothstep(r, r * 0.25, d) * (0.35 + 0.65 * sin(uTime * 2.0 + fi * 2.1) * 0.5 + 0.3);
+          vec3 bCol = mod(fi, 4.0) < 1.0 ? vec3(0.25, 0.85, 0.58) : vec3(1.0, 0.82, 0.38);
+          if (uFever > 0.5) bCol = vec3(1.0, 0.90, 0.42);
+          col += bCol * bokeh * 0.19;
+        }
+
+        // Subtle emerald felt reflection near bottom horizon
+        float floorGlow = smoothstep(0.32, 0.0, uv.y);
+        col = mix(col, vec3(0.05, 0.18, 0.12), floorGlow * 0.55);
+
+        // Warm cinematic vignette
+        float vig = smoothstep(1.35, 0.28, length(p * vec2(0.85, 1.05)));
+        col *= 0.48 + 0.52 * vig;
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `);
+
+    // --- Shader 2: 3D PBR-Inspired Slot Machine Shader ---
+    const mainProg = createProgram(`
+      attribute vec3 aPos;
+      attribute vec3 aNorm;
+      attribute vec2 aUv;
+
+      uniform mat4 uModel;
+      uniform mat4 uViewProj;
+      uniform mat3 uNormMat;
+
+      varying vec3 vWorldPos;
+      varying vec3 vNorm;
+      varying vec2 vUv;
+
+      void main() {
+        vec4 wp = uModel * vec4(aPos, 1.0);
+        vWorldPos = wp.xyz;
+        vNorm = normalize(uNormMat * aNorm);
+        vUv = aUv;
+        gl_Position = uViewProj * wp;
+      }
+    `, `
+      precision mediump float;
+      varying vec3 vWorldPos;
+      varying vec3 vNorm;
+      varying vec2 vUv;
+
+      uniform vec3 uCamPos;
+      uniform vec3 uBaseColor;
+      uniform vec3 uEmissive;
+      uniform float uMetallic;
+      uniform float uShininess;
+      uniform float uAlpha;
+      uniform float uUseTex;
+      uniform sampler2D uTex;
+      uniform float uTime;
+      uniform float uFever;
+      uniform float uIsReel;
+
+      void main() {
+        vec3 N = normalize(vNorm);
+        vec3 V = normalize(uCamPos - vWorldPos);
+
+        vec4 texSample = uUseTex > 0.5 ? texture2D(uTex, vUv) : vec4(1.0);
+        vec3 albedo = uBaseColor * texSample.rgb;
+
+        // Key warm chandelier spotlight (top-front-right)
+        vec3 L1 = normalize(vec3(2.2, 4.4, 5.2) - vWorldPos);
+        float diff1 = max(dot(N, L1), 0.0);
+        vec3 H1 = normalize(L1 + V);
+        float spec1 = pow(max(dot(N, H1), 0.0), uShininess);
+
+        // Rim / side casino neon accent (left crimson or gold in fever)
+        vec3 L2 = normalize(vec3(-4.5, 1.6, 2.2) - vWorldPos);
+        float diff2 = max(dot(N, L2), 0.0);
+        vec3 rimColor2 = mix(vec3(0.95, 0.24, 0.30), vec3(1.0, 0.85, 0.35), uFever);
+
+        // Right warm gold accent light
+        vec3 L3 = normalize(vec3(4.2, -0.5, 2.8) - vWorldPos);
+        float diff3 = max(dot(N, L3), 0.0);
+        vec3 H3 = normalize(L3 + V);
+        float spec3 = pow(max(dot(N, H3), 0.0), uShininess * 0.7);
+        vec3 rimColor3 = vec3(1.0, 0.82, 0.45);
+
+        // Front soft fill for crisp reel readability
+        vec3 L4 = normalize(vec3(0.0, 0.5, 6.0) - vWorldPos);
+        float diff4 = max(dot(N, L4), 0.0);
+
+        float ambientStrength = uIsReel > 0.5 ? 0.58 : 0.24;
+        vec3 ambient = albedo * ambientStrength * vec3(1.02, 0.96, 0.90);
+
+        vec3 diffuse =
+          albedo * vec3(1.05, 0.96, 0.84) * diff1 * (uIsReel > 0.5 ? 0.58 : 0.75) +
+          albedo * rimColor2 * diff2 * 0.28 +
+          albedo * rimColor3 * diff3 * 0.25 +
+          albedo * vec3(1.0, 0.97, 0.92) * diff4 * (uIsReel > 0.5 ? 0.34 : 0.18);
+
+        // Specular reflection tinted by albedo for metals
+        vec3 specTint = mix(vec3(1.0, 0.95, 0.86), albedo * 1.35 + vec3(0.25), uMetallic);
+        vec3 specular = specTint * (spec1 * (0.45 + uMetallic * 0.85) + spec3 * (0.2 + uMetallic * 0.45));
+
+        // Subtle Fresnel rim for luxury polish
+        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+        vec3 envRefl = mix(vec3(0.45, 0.22, 0.15), vec3(1.0, 0.84, 0.48), uMetallic) * fresnel * (0.14 + uMetallic * 0.48);
+
+        // Vertical shadow darkening at top & bottom of recessed reel cylinder
+        float reelShade = 1.0;
+        if (uIsReel > 0.5) {
+          reelShade = 0.42 + 0.58 * smoothstep(-0.15, 0.82, N.z);
+        }
+
+        vec3 finalCol = (ambient + diffuse + specular + envRefl) * reelShade + uEmissive * texSample.rgb;
+
+        // Gentle tone mapping
+        finalCol = finalCol / (finalCol + vec3(0.85)) * 1.48;
+
+        gl_FragColor = vec4(finalCol, uAlpha * texSample.a);
+      }
+    `);
+
+    // =========================================================================
+    // 7. PROCEDURAL 3D MESH BUILDERS
+    // =========================================================================
+    function createMesh(positions, normals, uvs, indices) {
+      const posBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
+
+      const normBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(normals), gl.STATIC_DRAW);
+
+      const uvBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uvs), gl.STATIC_DRAW);
+
+      const idxBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
+
+      return { posBuf, normBuf, uvBuf, idxBuf, count: indices.length };
+    }
+
+    function buildBoxMesh() {
+      const p = [], n = [], u = [], idx = [];
+      const faces = [
+        // Front (+Z)
+        { n: [0,0,1], v: [[-0.5, 0.5, 0.5], [-0.5,-0.5, 0.5], [ 0.5,-0.5, 0.5], [ 0.5, 0.5, 0.5]] },
+        // Back (-Z)
+        { n: [0,0,-1], v: [[ 0.5, 0.5,-0.5], [ 0.5,-0.5,-0.5], [-0.5,-0.5,-0.5], [-0.5, 0.5,-0.5]] },
+        // Top (+Y)
+        { n: [0,1,0], v: [[-0.5, 0.5,-0.5], [-0.5, 0.5, 0.5], [ 0.5, 0.5, 0.5], [ 0.5, 0.5,-0.5]] },
+        // Bottom (-Y)
+        { n: [0,-1,0], v: [[-0.5,-0.5, 0.5], [-0.5,-0.5,-0.5], [ 0.5,-0.5,-0.5], [ 0.5,-0.5, 0.5]] },
+        // Right (+X)
+        { n: [1,0,0], v: [[ 0.5, 0.5, 0.5], [ 0.5,-0.5, 0.5], [ 0.5,-0.5,-0.5], [ 0.5, 0.5,-0.5]] },
+        // Left (-X)
+        { n: [-1,0,0], v: [[-0.5, 0.5,-0.5], [-0.5,-0.5,-0.5], [-0.5,-0.5, 0.5], [-0.5, 0.5, 0.5]] },
+      ];
+      const fuv = [[0,0], [0,1], [1,1], [1,0]];
+      faces.forEach((f, fi) => {
+        const base = fi * 4;
+        for (let i = 0; i < 4; i++) {
+          p.push(...f.v[i]);
+          n.push(...f.n);
+          u.push(...fuv[i]);
+        }
+        idx.push(base, base+1, base+2, base, base+2, base+3);
+      });
+      return createMesh(p, n, u, idx);
+    }
+
+    function buildReelCylinderMesh(radius, width, facesCount = 10, subPerFace = 5) {
+      // Cylinder along X axis; face 0 centered at theta=0 (+Z), v=0 top of face 0 -> v=1 bottom of face 9
+      const segs = facesCount * subPerFace;
+      const p = [], n = [], u = [], idx = [];
+      const halfAngle = Math.PI / facesCount; // offset so face 0 center (v = 0.5/facesCount) sits at theta = 0
+
+      for (let j = 0; j <= segs; j++) {
+        const v = j / segs;
+        const theta = v * Math.PI * 2 - halfAngle;
+        const ny = -Math.sin(theta);
+        const nz = Math.cos(theta);
+        const y = radius * ny;
+        const z = radius * nz;
+
+        // Left edge (u=0)
+        p.push(-width / 2, y, z);
+        n.push(0, ny, nz);
+        u.push(0, v);
+
+        // Right edge (u=1)
+        p.push(width / 2, y, z);
+        n.push(0, ny, nz);
+        u.push(1, v);
+      }
+
+      for (let j = 0; j < segs; j++) {
+        const v00 = j * 2;
+        const v10 = j * 2 + 1;
+        const v01 = (j + 1) * 2;
+        const v11 = (j + 1) * 2 + 1;
+        idx.push(v00, v01, v11, v00, v11, v10);
+      }
+      return createMesh(p, n, u, idx);
+    }
+
+    function buildCylinderYMesh(segs = 20) {
+      // Unit cylinder along Y: radius 0.5, height 1.0
+      const p = [], n = [], u = [], idx = [];
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const a = t * Math.PI * 2;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        // top
+        p.push(0.5 * ca, 0.5, 0.5 * sa);
+        n.push(ca, 0, sa);
+        u.push(t, 0);
+        // bottom
+        p.push(0.5 * ca, -0.5, 0.5 * sa);
+        n.push(ca, 0, sa);
+        u.push(t, 1);
+      }
+      for (let i = 0; i < segs; i++) {
+        const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+        idx.push(a, b, d, a, d, c);
+      }
+      // Top cap
+      const topCenter = p.length / 3;
+      p.push(0, 0.5, 0); n.push(0, 1, 0); u.push(0.5, 0.5);
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        p.push(0.5 * Math.cos(a), 0.5, 0.5 * Math.sin(a));
+        n.push(0, 1, 0);
+        u.push(0.5 + 0.5 * Math.cos(a), 0.5 + 0.5 * Math.sin(a));
+      }
+      for (let i = 0; i < segs; i++) {
+        idx.push(topCenter, topCenter + 1 + i + 1, topCenter + 1 + i);
+      }
+      // Bottom cap
+      const botCenter = p.length / 3;
+      p.push(0, -0.5, 0); n.push(0, -1, 0); u.push(0.5, 0.5);
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        p.push(0.5 * Math.cos(a), -0.5, 0.5 * Math.sin(a));
+        n.push(0, -1, 0);
+        u.push(0.5 + 0.5 * Math.cos(a), 0.5 + 0.5 * Math.sin(a));
+      }
+      for (let i = 0; i < segs; i++) {
+        idx.push(botCenter, botCenter + 1 + i, botCenter + 1 + i + 1);
+      }
+      return createMesh(p, n, u, idx);
+    }
+
+    function buildSphereMesh(latBands = 14, lonBands = 20) {
+      const p = [], n = [], u = [], idx = [];
+      for (let lat = 0; lat <= latBands; lat++) {
+        const theta = lat * Math.PI / latBands;
+        const st = Math.sin(theta), ct = Math.cos(theta);
+        for (let lon = 0; lon <= lonBands; lon++) {
+          const phi = lon * 2 * Math.PI / lonBands;
+          const x = Math.cos(phi) * st;
+          const y = ct;
+          const z = Math.sin(phi) * st;
+          p.push(0.5 * x, 0.5 * y, 0.5 * z);
+          n.push(x, y, z);
+          u.push(lon / lonBands, lat / latBands);
+        }
+      }
+      for (let lat = 0; lat < latBands; lat++) {
+        for (let lon = 0; lon < lonBands; lon++) {
+          const first = lat * (lonBands + 1) + lon;
+          const second = first + lonBands + 1;
+          idx.push(first, second, first + 1, second, second + 1, first + 1);
+        }
+      }
+      return createMesh(p, n, u, idx);
+    }
+
+    function buildQuadMesh() {
+      const p = [-0.5, 0.5, 0, -0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0];
+      const n = [0,0,1, 0,0,1, 0,0,1, 0,0,1];
+      const u = [0,0, 0,1, 1,1, 1,0];
+      return createMesh(p, n, u, [0,1,2, 0,2,3]);
+    }
+
+    const meshes = {
+      box: buildBoxMesh(),
+      reel: buildReelCylinderMesh(1.06, 0.90, 8, 6),
+      cyl: buildCylinderYMesh(20),
+      sphere: buildSphereMesh(14, 20),
+      quad: buildQuadMesh(),
+    };
+
+    // Fullscreen background triangle buffer
+    const bgBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, bgBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+
+    // =========================================================================
+    // 8. HIGH-DPI CANVAS TEXTURE GENERATORS (REELS, MARQUEE, LABELS, BELLY)
+    // =========================================================================
+    function createGLTexture() {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      return tex;
+    }
+
+    function uploadCanvasTexture(tex, cvs, clampT = false) {
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, clampT ? gl.CLAMP_TO_EDGE : gl.REPEAT);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cvs);
+      gl.generateMipmap(gl.TEXTURE_2D);
+    }
+
+    function wrapJapaneseText(ctx, text, maxWidth) {
+      const chars = Array.from(text);
+      if (ctx.measureText(text).width <= maxWidth) return [text];
+
+      // Try balanced 2-line split first to avoid awkward 1-character orphans
+      if (chars.length <= 14) {
+        const mid = Math.ceil(chars.length / 2);
+        const l1 = chars.slice(0, mid).join('');
+        const l2 = chars.slice(mid).join('');
+        if (ctx.measureText(l1).width <= maxWidth && ctx.measureText(l2).width <= maxWidth) {
+          return [l1, l2];
+        }
+      }
+
+      const lines = [];
+      let cur = '';
+      for (const ch of chars) {
+        const test = cur + ch;
+        if (ctx.measureText(test).width > maxWidth && cur.length > 0) {
+          lines.push(cur);
+          cur = ch;
+        } else {
+          cur = test;
+        }
+      }
+      if (cur) lines.push(cur);
+      // Rebalance last orphan character if 2-3 lines
+      if (lines.length >= 2 && Array.from(lines[lines.length - 1]).length === 1) {
+        const prev = Array.from(lines[lines.length - 2]);
+        if (prev.length > 3) {
+          lines[lines.length - 1] = prev.pop() + lines[lines.length - 1];
+          lines[lines.length - 2] = prev.join('');
+        }
+      }
+      return lines.slice(0, 3);
+    }
+
+    const REEL_STYLES = [
+      { label: 'THEME', jp: 'テーマ', accent: '#b81d2c', badgeBg: '#fce8ea', icon: '◆' },
+      { label: 'GENRE', jp: 'ジャンル', accent: '#12734e', badgeBg: '#e4f7ef', icon: '★' },
+      { label: 'UNIQUE', jp: 'ユニーク', accent: '#b87a14', badgeBg: '#fdf2dc', icon: '✦' },
+    ];
+
+    const N_FACES = 8; // 8 * 512 = 4096 (pure Power-of-Two, 1:1 cell matches 3D drum aspect ratio!)
+    const reelCanvases = [0, 1, 2].map(() => {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512 * N_FACES; // 512x4096 crisp POT!
+      return c;
+    });
+    const reelTextures = [createGLTexture(), createGLTexture(), createGLTexture()];
+
+    function drawReelTexture(reelIdx, faceItems) {
+      const cvs = reelCanvases[reelIdx];
+      const ctx = cvs.getContext('2d');
+      const style = REEL_STYLES[reelIdx];
+      const cellH = 512;
+      const W = cvs.width;
+
+      for (let f = 0; f < N_FACES; f++) {
+        const y0 = f * cellH;
+        const item = faceItems[f] || { text: '---' };
+
+        // Warm cream ivory vintage casino reel strip paper
+        const grad = ctx.createLinearGradient(0, y0, 0, y0 + cellH);
+        grad.addColorStop(0, '#eadbc0');
+        grad.addColorStop(0.14, '#fdf9ef');
+        grad.addColorStop(0.5, '#fffdf7');
+        grad.addColorStop(0.86, '#fdf9ef');
+        grad.addColorStop(1, '#e4d3b1');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, y0, W, cellH);
+
+        // Side gold pinstripe rails
+        ctx.fillStyle = '#c89b3c';
+        ctx.fillRect(0, y0, 16, cellH);
+        ctx.fillRect(W - 16, y0, 16, cellH);
+
+        // Top & bottom divider rule
+        ctx.fillStyle = '#9c7224';
+        ctx.fillRect(0, y0, W, 10);
+        ctx.fillRect(0, y0 + cellH - 10, W, 10);
+
+        // Inner framed badge header
+        ctx.fillStyle = style.accent;
+        ctx.fillRect(32, y0 + 36, W - 64, 62);
+        ctx.fillStyle = '#fff8e8';
+        ctx.font = 'bold 30px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${style.icon} ${style.label} · ${style.jp} ${style.icon}`, W / 2, y0 + 67);
+
+        // Main Japanese item text (natural 1:1 proportions, bold, balanced wrapping)
+        const text = item.text || '---';
+        const len = Array.from(text).length;
+        let fontSize = len <= 6 ? 72 : len <= 9 ? 62 : len <= 12 ? 56 : 50;
+        ctx.font = `900 ${fontSize}px "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif`;
+        let lines = wrapJapaneseText(ctx, text, W - 76);
+        if (lines.length >= 3 && fontSize > 46) {
+          fontSize = 46;
+          ctx.font = `900 ${fontSize}px "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif`;
+          lines = wrapJapaneseText(ctx, text, W - 76);
+        }
+
+        const lineH = fontSize * 1.32;
+        const centerY = y0 + 292;
+        const startY = centerY - ((lines.length - 1) * lineH) / 2;
+
+        ctx.fillStyle = '#1b110d';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        lines.forEach((line, li) => {
+          ctx.fillText(line, W / 2, startY + li * lineH);
+        });
+
+        // Subtle gold inner border frame
+        ctx.strokeStyle = 'rgba(184, 134, 42, 0.55)';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(26, y0 + 28, W - 52, cellH - 56);
+      }
+
+      uploadCanvasTexture(reelTextures[reelIdx], cvs, false);
+    }
+
+    // Marquee Sign Texture (normal + fever)
+    const marqueeTexNormal = createGLTexture();
+    const marqueeTexFever = createGLTexture();
+    function buildMarqueeTexture(tex, isFever) {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 256;
+      const ctx = c.getContext('2d');
+
+      const g = ctx.createLinearGradient(0, 0, 0, 256);
+      if (isFever) {
+        g.addColorStop(0, '#4a2604');
+        g.addColorStop(0.5, '#8f4d08');
+        g.addColorStop(1, '#3b1c03');
+      } else {
+        g.addColorStop(0, '#3a070d');
+        g.addColorStop(0.5, '#6e0d18');
+        g.addColorStop(1, '#2b0509');
+      }
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 1024, 256);
+
+      // Art deco rays
+      ctx.save();
+      ctx.translate(512, 128);
+      for (let i = 0; i < 16; i++) {
+        ctx.rotate(Math.PI / 8);
+        ctx.fillStyle = isFever ? 'rgba(255, 224, 110, 0.14)' : 'rgba(245, 200, 95, 0.08)';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-32, -520);
+        ctx.lineTo(32, -520);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Double gold frame
+      ctx.strokeStyle = isFever ? '#fff1a6' : '#f2c763';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(16, 16, 992, 224);
+      ctx.strokeStyle = 'rgba(255, 232, 166, 0.45)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(30, 30, 964, 196);
+
+      // Title text
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = isFever ? 'rgba(255, 220, 80, 0.9)' : 'rgba(255, 190, 70, 0.65)';
+      ctx.shadowBlur = 22;
+      ctx.fillStyle = isFever ? '#fff9d1' : '#ffe394';
+      ctx.font = '900 74px Georgia, "Times New Roman", serif';
+      ctx.fillText(isFever ? '★ GOLD FEVER 777 ★' : 'GAME DEV JACKPOT', 512, 108);
+
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = '#fff5dc';
+      ctx.font = 'bold 30px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
+      ctx.fillText(isFever ? '高シナジー＆報酬アップ中！！' : 'テーマ × ジャンル × ユニークポイント', 512, 184);
+
+      uploadCanvasTexture(tex, c, true);
+    }
+    buildMarqueeTexture(marqueeTexNormal, false);
+    buildMarqueeTexture(marqueeTexFever, true);
+
+    // Column Header Strip Texture (above 3 reels)
+    const headerStripTex = createGLTexture();
+    (() => {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#19090a';
+      ctx.fillRect(0, 0, 1024, 128);
+      const cols = [
+        { x: 174, title: 'I. THEME', sub: 'テーマ', col: '#e34856' },
+        { x: 512, title: 'II. GENRE', sub: 'ジャンル', col: '#2bbd84' },
+        { x: 850, title: 'III. UNIQUE', sub: 'ユニーク', col: '#f2b749' },
+      ];
+      cols.forEach(item => {
+        ctx.fillStyle = 'rgba(255,255,255,0.04)';
+        ctx.fillRect(item.x - 148, 12, 296, 104);
+        ctx.strokeStyle = item.col;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(item.x - 148, 12, 296, 104);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = item.col;
+        ctx.font = '900 32px Georgia, serif';
+        ctx.fillText(item.title, item.x, 48);
+        ctx.fillStyle = '#fdf4df';
+        ctx.font = 'bold 26px "Hiragino Kaku Gothic ProN", sans-serif';
+        ctx.fillText(item.sub, item.x, 88);
+      });
+      uploadCanvasTexture(headerStripTex, c, true);
+    })();
+
+    // Lower Belly Plate Texture
+    const bellyTex = createGLTexture();
+    (() => {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 256;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 1024, 256);
+      g.addColorStop(0, '#103b2a');
+      g.addColorStop(0.5, '#17543c');
+      g.addColorStop(1, '#0d3122');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 1024, 256);
+
+      ctx.strokeStyle = '#e5b95c';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(14, 14, 996, 228);
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffe599';
+      ctx.font = '900 38px Georgia, serif';
+      ctx.fillText('✦ ROYAL CREATOR PAYTABLE ✦', 512, 66);
+
+      ctx.font = 'bold 30px monospace';
+      ctx.fillStyle = '#fff5dc';
+      ctx.fillText('SSR JACKPOT : +100   |   RANK S : +55   |   RANK A : +30', 512, 136);
+
+      ctx.font = 'bold 24px "Hiragino Kaku Gothic ProN", sans-serif';
+      ctx.fillStyle = '#9be8c6';
+      ctx.fillText('HOLDで軸を固定して再抽選 ／ 目押しモード対応 ／ FEVERで報酬UP', 512, 194);
+      uploadCanvasTexture(bellyTex, c, true);
+    })();
+
+    // =========================================================================
+    // 9. REEL ANIMATION, LEVER PHYSICS & 3D COIN PARTICLES
+    // =========================================================================
+    const FACE_ANGLE = (Math.PI * 2) / N_FACES;
+
+    const reels = [0, 1, 2].map((idx) => ({
+      idx,
+      angle: 0,
+      vel: 0,
+      faceItems: [], // length N_FACES
+      currentFace: 0,
+      mode: 'idle',  // 'idle' | 'spin_auto' | 'spin_manual' | 'decel'
+      targetAngle: 0,
+      startAngle: 0,
+      decelTime: 0,
+      decelDuration: 0.75,
+      spinTimer: 0,
+      autoStopAt: 0,
+      lastTickIdx: 0,
+      landFace: 0,
+      holdClampAnim: 0,
+    }));
+
+    function pickRandomDistinct(pool, count, excludeSet = new Set()) {
+      const avail = pool.filter(it => !excludeSet.has(it.text));
+      const src = avail.length >= count ? [...avail] : [...pool];
+      for (let i = src.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [src[i], src[j]] = [src[j], src[i]];
+      }
+      const res = [];
+      for (let i = 0; i < count; i++) {
+        res.push(src[i % src.length] || { text: '未設定', tags: [] });
+      }
+      return res;
+    }
+
+    function initReels() {
+      reels.forEach((r, idx) => {
+        const pool = state.reelsData[idx];
+        r.faceItems = pickRandomDistinct(pool, N_FACES);
+        r.currentFace = 0;
+        r.angle = 0;
+        r.mode = 'idle';
+        drawReelTexture(idx, r.faceItems);
+      });
+    }
+    window._reinitReels = initReels;
+
+    // Lever state
+    const lever = {
+      angle: 0,         // 0 = upright, ~1.35 rad = pulled down
+      targetAngle: 0,
+      vel: 0,
+      dragging: false,
+      dragStartY: 0,
+      triggered: false,
+      knobScreenPos: null,
+    };
+
+    // Camera state
+    const cam = {
+      yaw: 0,
+      pitch: 0.03,
+      targetYaw: 0,
+      targetPitch: 0.03,
+      dragging: false,
+      lastX: 0,
+      lastY: 0,
+      shake: 0,
+      zoomBoost: 0,
+    };
+
+    // 3D Gold Coins + Sparkles
+    const coins3D = [];
+    function spawnCoins(count) {
+      for (let i = 0; i < count; i++) {
+        const spread = (Math.random() - 0.5) * 2.1;
+        coins3D.push({
+          x: spread * 0.45,
+          y: -1.62 + Math.random() * 0.12,
+          z: 0.72 + Math.random() * 0.25,
+          vx: spread * (1.2 + Math.random() * 1.1),
+          vy: 2.3 + Math.random() * 2.6,
+          vz: 1.3 + Math.random() * 1.8,
+          rx: Math.random() * 6.28,
+          ry: Math.random() * 6.28,
+          vrx: (Math.random() - 0.5) * 14,
+          vry: (Math.random() - 0.5) * 14,
+          life: 2.6 + Math.random() * 1.4,
+          bounces: 0,
+        });
+      }
+    }
+
+    // Visual flash & celebration timers
+    let winFlash = 0;
+    let spinButtonPress = 0;
+    let activeSpinWasFever = false;
+
+    // =========================================================================
+    // 10. CORE SPIN / STOP / HOLD GAME LOGIC
+    // =========================================================================
+    function getCurrentBet() {
+      if (state.feverSpinsLeft > 0) return 0; // Fever spins are FREE!
+      const heldCount = state.held.filter(Boolean).length;
+      const base = state.manualMode ? 15 : 10;
+      return base + heldCount * 5;
+    }
+
+    function canSpin() {
+      if (state.spinning) return false;
+      if (state.held.every(Boolean)) return false;
+      return state.coins >= getCurrentBet();
+    }
+
+    function startSpin(fromLever = false) {
+      if (state.spinning) return;
+      if (state.held.every(Boolean)) {
+        showToast('3軸すべてHOLD中です！1つ以上解除して回してください');
+        return;
+      }
+      const bet = getCurrentBet();
+      if (state.coins < bet) {
+        showToast('コイン不足です！右上の +500 ボタンで無料補充できます');
+        updateHUD();
+        return;
+      }
+
+      // Deduct bet or consume fever spin
+      activeSpinWasFever = state.feverSpinsLeft > 0;
+      if (activeSpinWasFever) {
+        state.feverSpinsLeft = Math.max(0, state.feverSpinsLeft - 1);
+        if (state.feverSpinsLeft === 0) state.fever = 0;
+      } else {
+        state.coins -= bet;
+      }
+
+      state.spinning = true;
+      audio.playLeverPull();
+      cam.shake = 0.085;
+      spinButtonPress = 1.0;
+
+      if (!fromLever) {
+        lever.targetAngle = 1.25;
+        setTimeout(() => { lever.targetAngle = 0; }, 240);
+      }
+
+      const hint = document.getElementById('leverHint');
+      if (hint) hint.style.opacity = '0';
+
+      // Prepare each unlocked reel
+      let stagger = 0;
+      reels.forEach((r, idx) => {
+        if (state.held[idx]) {
+          r.mode = 'idle';
+          return;
+        }
+        const pool = state.reelsData[idx];
+        const cur = ((r.currentFace % N_FACES) + N_FACES) % N_FACES;
+        const keep = new Set([cur, (cur + 1) % N_FACES, (cur + N_FACES - 1) % N_FACES]);
+        const keptTexts = new Set([...keep].map(fi => r.faceItems[fi]?.text));
+
+        // Pick fresh items for the 7 hidden faces so there is ZERO pop on spin start!
+        const fresh = pickRandomDistinct(pool, N_FACES - 3, keptTexts);
+        let fiPtr = 0;
+        for (let f = 0; f < N_FACES; f++) {
+          if (!keep.has(f)) {
+            r.faceItems[f] = fresh[fiPtr++];
+          }
+        }
+
+        // For AUTO mode, place a uniformly random item from the entire pool on the opposite face!
+        const landFace = (cur + 4) % N_FACES;
+        if (!state.manualMode) {
+          const picked = pool[Math.floor(Math.random() * pool.length)] || { text: '未設定', tags: [] };
+          r.faceItems[landFace] = picked;
+        }
+
+        drawReelTexture(idx, r.faceItems);
+
+        r.spinTimer = 0;
+        r.lastTickIdx = Math.floor(r.angle / FACE_ANGLE);
+        r.landFace = landFace;
+
+        if (state.manualMode) {
+          r.mode = 'spin_manual';
+          // Readable-yet-exciting rhythm for genuine 目押し!
+          r.vel = 7.4 + idx * 0.55;
+        } else {
+          r.mode = 'spin_auto';
+          r.vel = 15.5 + idx * 1.4;
+          r.autoStopAt = 0.85 + stagger * 0.55;
+          stagger++;
+        }
+      });
+
+      // Clear result display to spinning state
+      document.getElementById('rankText').textContent = '...';
+      document.getElementById('resPitch').textContent = state.manualMode
+        ? '目押しモード！下の STOP 1 / 2 / 3（またはキー 1・2・3）で各リールを止めよう！'
+        : '3つのリールが回転中……どんなゲーム企画が飛び出すか！？';
+      document.getElementById('starCurrentBtn').disabled = true;
+      document.getElementById('copyCurrentBtn').disabled = true;
+
+      saveState();
+      updateHUD();
+    }
+
+    function beginReelDecel(r, isManual = false) {
+      r.mode = 'decel';
+      r.startAngle = r.angle;
+      r.decelTime = 0;
+
+      if (isManual) {
+        // Snap smoothly to a nearby upcoming face (2 faces ahead for tactile inertia!)
+        const curSteps = Math.floor(r.angle / FACE_ANGLE);
+        const targetSteps = curSteps + 2;
+        r.targetAngle = targetSteps * FACE_ANGLE;
+        // Recall: face k lands at front when angle = -k * FACE_ANGLE (mod 2pi)
+        r.landFace = ((-targetSteps % N_FACES) + N_FACES) % N_FACES;
+        r.decelDuration = 0.36;
+      } else {
+        // Land exactly on pre-selected r.landFace at least 1.5 turns ahead
+        const baseMod = ((-r.landFace * FACE_ANGLE) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+        const curMod = ((r.angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        let delta = baseMod - curMod;
+        if (delta < 0) delta += Math.PI * 2;
+        r.targetAngle = r.angle + delta + Math.PI * 2 * (r.idx === 2 ? 2 : 1);
+        r.decelDuration = r.idx === 2 ? 0.92 : 0.62;
+      }
+    }
+
+    function stopManualReel(idx) {
+      const r = reels[idx];
+      if (!state.spinning || r.mode !== 'spin_manual') return;
+      beginReelDecel(r, true);
+      updateHUD();
+    }
+
+    function onAllReelsStopped() {
+      state.spinning = false;
+      const items = reels.map(r => r.faceItems[r.currentFace] || { text: '---', tags: [] });
+      const evalRes = evaluateCombo(items[0], items[1], items[2], activeSpinWasFever);
+
+      state.coins += evalRes.payout;
+
+      // Build fever gauge if not currently in fever
+      if (!activeSpinWasFever) {
+        const gain = evalRes.rank === 'SSR' ? 40 : evalRes.rank === 'S' ? 30 : 22;
+        state.fever = Math.min(100, state.fever + gain);
+        if (state.fever >= 100) {
+          state.feverSpinsLeft = 3;
+          showToast('🔥 GOLD FEVER 突入！！3回無料＆高ランク確率UP！');
+        }
+      }
+
+      const record = {
+        id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        theme: items[0].text,
+        genre: items[1].text,
+        unique: items[2].text,
+        rank: evalRes.rank,
+        payout: evalRes.payout,
+        pitch: evalRes.pitch,
+        starred: false,
+        time: new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }),
+      };
+
+      state.currentResult = record;
+      state.history.unshift(record);
+      if (state.history.length > 60) state.history.pop();
+
+      // Celebration FX!
+      audio.playWinFanfare(evalRes.rank);
+      if (evalRes.rank === 'SSR') {
+        winFlash = 1.0;
+        cam.shake = 0.14;
+        cam.zoomBoost = 0.45;
+        spawnCoins(34);
+      } else if (evalRes.rank === 'S') {
+        winFlash = 0.72;
+        cam.shake = 0.08;
+        cam.zoomBoost = 0.25;
+        spawnCoins(20);
+      } else if (evalRes.rank === 'A') {
+        winFlash = 0.4;
+        spawnCoins(10);
+      } else {
+        spawnCoins(4);
+      }
+
+      // Auto-release HOLD after spin? Keep user's holds optional — actually keeping holds makes iterating super intuitive, just notify clearly!
+      renderCurrentResult();
+      renderVaultList();
+      saveState();
+      updateHUD();
+    }
+
+    function toggleHold(idx) {
+      if (state.spinning) {
+        if (reels[idx].mode === 'spin_manual') stopManualReel(idx);
+        return;
+      }
+      // Prevent holding all 3
+      const next = !state.held[idx];
+      if (next && state.held.filter(Boolean).length >= 2) {
+        showToast('HOLDは最大2軸まで固定できます');
+        return;
+      }
+      state.held[idx] = next;
+      audio.playHoldToggle(next);
+      updateHUD();
+    }
+
+    // =========================================================================
+    // 11. 3D RENDERING LOOP
+    // =========================================================================
+    const bgLoc = {
+      aPos: gl.getAttribLocation(bgProg, 'aPos'),
+      uTime: gl.getUniformLocation(bgProg, 'uTime'),
+      uAspect: gl.getUniformLocation(bgProg, 'uAspect'),
+      uFever: gl.getUniformLocation(bgProg, 'uFever'),
+      uWinFlash: gl.getUniformLocation(bgProg, 'uWinFlash'),
+    };
+    const mLoc = {
+      aPos: gl.getAttribLocation(mainProg, 'aPos'),
+      aNorm: gl.getAttribLocation(mainProg, 'aNorm'),
+      aUv: gl.getAttribLocation(mainProg, 'aUv'),
+      uModel: gl.getUniformLocation(mainProg, 'uModel'),
+      uViewProj: gl.getUniformLocation(mainProg, 'uViewProj'),
+      uNormMat: gl.getUniformLocation(mainProg, 'uNormMat'),
+      uCamPos: gl.getUniformLocation(mainProg, 'uCamPos'),
+      uBaseColor: gl.getUniformLocation(mainProg, 'uBaseColor'),
+      uEmissive: gl.getUniformLocation(mainProg, 'uEmissive'),
+      uMetallic: gl.getUniformLocation(mainProg, 'uMetallic'),
+      uShininess: gl.getUniformLocation(mainProg, 'uShininess'),
+      uAlpha: gl.getUniformLocation(mainProg, 'uAlpha'),
+      uUseTex: gl.getUniformLocation(mainProg, 'uUseTex'),
+      uTex: gl.getUniformLocation(mainProg, 'uTex'),
+      uTime: gl.getUniformLocation(mainProg, 'uTime'),
+      uFever: gl.getUniformLocation(mainProg, 'uFever'),
+      uIsReel: gl.getUniformLocation(mainProg, 'uIsReel'),
+    };
+
+    function drawMesh(mesh, modelMat, opts) {
+      gl.uniformMatrix4fv(mLoc.uModel, false, modelMat);
+      gl.uniformMatrix3fv(mLoc.uNormMat, false, mat3NormalFromMat4(modelMat));
+      gl.uniform3fv(mLoc.uBaseColor, opts.color || [1, 1, 1]);
+      gl.uniform3fv(mLoc.uEmissive, opts.emissive || [0, 0, 0]);
+      gl.uniform1f(mLoc.uMetallic, opts.metallic ?? 0.2);
+      gl.uniform1f(mLoc.uShininess, opts.shininess ?? 36.0);
+      gl.uniform1f(mLoc.uAlpha, opts.alpha ?? 1.0);
+      gl.uniform1f(mLoc.uIsReel, opts.isReel ? 1.0 : 0.0);
+
+      if (opts.tex) {
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, opts.tex);
+        gl.uniform1i(mLoc.uTex, 0);
+        gl.uniform1f(mLoc.uUseTex, 1.0);
+      } else {
+        gl.uniform1f(mLoc.uUseTex, 0.0);
+      }
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.posBuf);
+      gl.enableVertexAttribArray(mLoc.aPos);
+      gl.vertexAttribPointer(mLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.normBuf);
+      gl.enableVertexAttribArray(mLoc.aNorm);
+      gl.vertexAttribPointer(mLoc.aNorm, 3, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.uvBuf);
+      gl.enableVertexAttribArray(mLoc.aUv);
+      gl.vertexAttribPointer(mLoc.aUv, 2, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.idxBuf);
+      gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+    }
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.floor(window.innerWidth * dpr);
+      const h = Math.floor(window.innerHeight * dpr);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Easing with satisfying mechanical spring overshoot
+    function easeOutBack(t) {
+      const c1 = 1.35;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    }
+
+    let lastTime = performance.now();
+    let feverSmooth = 0;
+
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const t = now / 1000;
+
+      // Update fever smooth blend
+      const isFever = state.feverSpinsLeft > 0 || activeSpinWasFever && state.spinning;
+      feverSmooth += ((isFever ? 1 : 0) - feverSmooth) * Math.min(1, dt * 4);
+      winFlash = Math.max(0, winFlash - dt * 0.85);
+      cam.shake = Math.max(0, cam.shake - dt * 0.25);
+      cam.zoomBoost = Math.max(0, cam.zoomBoost - dt * 0.45);
+      spinButtonPress = Math.max(0, spinButtonPress - dt * 4.5);
+
+      // Update camera smoothly
+      cam.yaw += (cam.targetYaw - cam.yaw) * Math.min(1, dt * 6);
+      cam.pitch += (cam.targetPitch - cam.pitch) * Math.min(1, dt * 6);
+
+      // Update lever spring physics
+      if (!lever.dragging) {
+        const diff = lever.targetAngle - lever.angle;
+        lever.vel += diff * 85 * dt;
+        lever.vel *= Math.pow(0.08, dt);
+        lever.angle += lever.vel * dt;
+      }
+
+      // Update 3 reels
+      let anySpinning = false;
+      reels.forEach((r, idx) => {
+        const clampTarget = state.held[idx] ? 1 : 0;
+        r.holdClampAnim += (clampTarget - r.holdClampAnim) * Math.min(1, dt * 10);
+
+        if (r.mode === 'spin_auto') {
+          anySpinning = true;
+          r.spinTimer += dt;
+          r.angle += r.vel * dt;
+          const tickIdx = Math.floor(r.angle / FACE_ANGLE);
+          if (tickIdx !== r.lastTickIdx) {
+            r.lastTickIdx = tickIdx;
+            if (idx === 0 || Math.random() < 0.35) audio.playTick(idx);
+          }
+          if (r.spinTimer >= r.autoStopAt) {
+            beginReelDecel(r, false);
+          }
+        } else if (r.mode === 'spin_manual') {
+          anySpinning = true;
+          r.angle += r.vel * dt;
+          const tickIdx = Math.floor(r.angle / FACE_ANGLE);
+          if (tickIdx !== r.lastTickIdx) {
+            r.lastTickIdx = tickIdx;
+            if (idx === 0) audio.playTick(0);
+          }
+        } else if (r.mode === 'decel') {
+          anySpinning = true;
+          r.decelTime += dt;
+          const u = Math.min(1, r.decelTime / r.decelDuration);
+          const eased = easeOutBack(u);
+          r.angle = r.startAngle + (r.targetAngle - r.startAngle) * eased;
+          if (u >= 1) {
+            r.angle = r.targetAngle;
+            r.currentFace = r.landFace;
+            r.mode = 'idle';
+            audio.playReelStop(idx);
+            cam.shake = Math.max(cam.shake, 0.045);
+            // Update individual result badge immediately as each reel locks!
+            const landed = r.faceItems[r.currentFace];
+            if (landed) {
+              const ids = ['resTheme', 'resGenre', 'resUnique'];
+              document.getElementById(ids[idx]).textContent = landed.text;
+            }
+          }
+        }
+      });
+
+      if (state.spinning && !anySpinning) {
+        onAllReelsStopped();
+      }
+
+      // Update 3D Coins
+      for (let i = coins3D.length - 1; i >= 0; i--) {
+        const c = coins3D[i];
+        c.vy -= 9.5 * dt;
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        c.z += c.vz * dt;
+        c.rx += c.vrx * dt;
+        c.ry += c.vry * dt;
+        if (c.y < -2.18 && c.vy < 0 && c.bounces < 3) {
+          c.y = -2.18;
+          c.vy = -c.vy * 0.48;
+          c.vx *= 0.78;
+          c.vz *= 0.78;
+          c.bounces++;
+        }
+        c.life -= dt;
+        if (c.life <= 0) coins3D.splice(i, 1);
+      }
+
+      // --- RENDER SCENE ---
+      resize();
+      const aspect = canvas.width / Math.max(1, canvas.height);
+
+      gl.clearColor(0.07, 0.02, 0.02, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+      // 1. Background Casino Lounge Pass
+      gl.disable(gl.DEPTH_TEST);
+      gl.disable(gl.BLEND);
+      gl.useProgram(bgProg);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bgBuf);
+      gl.enableVertexAttribArray(bgLoc.aPos);
+      gl.vertexAttribPointer(bgLoc.aPos, 2, gl.FLOAT, false, 0, 0);
+      gl.uniform1f(bgLoc.uTime, t);
+      gl.uniform1f(bgLoc.uAspect, aspect);
+      gl.uniform1f(bgLoc.uFever, feverSmooth);
+      gl.uniform1f(bgLoc.uWinFlash, winFlash);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+      // 2. 3D Slot Cabinet & Environment Pass
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      gl.enable(gl.CULL_FACE);
+      gl.cullFace(gl.BACK);
+
+      // Adaptive camera distance for narrow mobile vs widescreen desktop (clears top & bottom HUD)
+      const baseDist = aspect < 0.85 ? 12.2 : aspect < 1.2 ? 10.2 : 9.15;
+      const dist = baseDist - cam.zoomBoost;
+      const shakeX = (Math.random() - 0.5) * cam.shake;
+      const shakeY = (Math.random() - 0.5) * cam.shake;
+      const camPos = [
+        Math.sin(cam.yaw) * dist + shakeX,
+        0.36 + Math.sin(cam.pitch) * dist + shakeY,
+        Math.cos(cam.yaw) * dist,
+      ];
+      // Look slightly higher so marquee crown clears the top bar and 3D deck sits above bottom HUD
+      const targetY = aspect < 0.85 ? 0.05 : 0.14;
+      const proj = mat4Perspective(mat4Create(), (38 * Math.PI) / 180, aspect, 0.1, 60);
+      const view = mat4LookAt(mat4Create(), camPos, [0.12, targetY, 0], [0, 1, 0]);
+      const viewProj = mat4Mul(mat4Create(), proj, view);
+
+      gl.useProgram(mainProg);
+      gl.uniformMatrix4fv(mLoc.uViewProj, false, viewProj);
+      gl.uniform3fv(mLoc.uCamPos, camPos);
+      gl.uniform1f(mLoc.uTime, t);
+      gl.uniform1f(mLoc.uFever, feverSmooth);
+
+      const goldColor = [0.89, 0.69, 0.28];
+      const darkGold = [0.66, 0.48, 0.18];
+      const mahogany = [0.22, 0.06, 0.06];
+      const deepWalnut = [0.12, 0.04, 0.04];
+      const chrome = [0.86, 0.88, 0.91];
+      const emeraldFelt = [0.07, 0.28, 0.19];
+
+      // --- Casino Emerald Felt Table Pedestal ---
+      let m = mat4Create();
+      mat4Translate(m, 0, -2.35, 0.2);
+      mat4Scale(m, 13.5, 0.28, 6.8);
+      drawMesh(meshes.box, m, { color: emeraldFelt, metallic: 0.05, shininess: 14 });
+
+      // Brass table trim bar
+      m = mat4Create();
+      mat4Translate(m, 0, -2.20, 3.58);
+      mat4Scale(m, 13.5, 0.08, 0.12);
+      drawMesh(meshes.box, m, { color: goldColor, metallic: 0.85, shininess: 80 });
+
+      // Decorative 3D Casino Poker Chip Stacks on Left & Right Felt Wings
+      const chipStacks = [
+        { x: -3.75, z: 0.75, count: 8, col: [0.82, 0.14, 0.20] },
+        { x: -3.25, z: 1.15, count: 5, col: [0.92, 0.72, 0.24] },
+        { x: -4.18, z: 1.25, count: 4, col: [0.14, 0.64, 0.44] },
+        { x:  3.82, z: 0.85, count: 7, col: [0.92, 0.72, 0.24] },
+        { x:  4.28, z: 1.25, count: 4, col: [0.82, 0.14, 0.20] },
+      ];
+      chipStacks.forEach(st => {
+        for (let ci = 0; ci < st.count; ci++) {
+          m = mat4Create();
+          mat4Translate(m, st.x + Math.sin(ci * 1.7) * 0.015, -2.17 + ci * 0.068, st.z + Math.cos(ci * 1.3) * 0.015);
+          mat4Scale(m, 0.42, 0.055, 0.42);
+          const isStripe = ci % 2 === 1;
+          drawMesh(meshes.cyl, m, {
+            color: isStripe ? [0.96, 0.92, 0.82] : st.col,
+            metallic: isStripe ? 0.25 : 0.35,
+            shininess: 65,
+          });
+        }
+      });
+
+      // --- Main Slot Cabinet Core Body ---
+      // Rear main cabinet box (behind reels)
+      m = mat4Create();
+      mat4Translate(m, 0, 0.18, -0.78);
+      mat4Scale(m, 3.55, 3.95, 1.55);
+      drawMesh(meshes.box, m, { color: mahogany, metallic: 0.22, shininess: 42 });
+
+      // Left & Right thick cabinet side pillars framing the reel window
+      [-1.66, 1.66].forEach(sx => {
+        m = mat4Create();
+        mat4Translate(m, sx, 0.22, 0.34);
+        mat4Scale(m, 0.28, 2.35, 0.86);
+        drawMesh(meshes.box, m, { color: mahogany, metallic: 0.25, shininess: 48 });
+
+        // Gold vertical art-deco trim bar on side pillars
+        m = mat4Create();
+        mat4Translate(m, sx + (sx > 0 ? 0.05 : -0.05), 0.22, 0.78);
+        mat4Scale(m, 0.12, 2.38, 0.08);
+        drawMesh(meshes.box, m, { color: goldColor, metallic: 0.88, shininess: 90 });
+      });
+
+      // Top & Bottom horizontal gold bezel bars of the reel window
+      [1.22, -0.72].forEach(by => {
+        m = mat4Create();
+        mat4Translate(m, 0, by, 0.77);
+        mat4Scale(m, 3.56, 0.16, 0.16);
+        drawMesh(meshes.box, m, { color: goldColor, metallic: 0.88, shininess: 92 });
+      });
+
+      // Inner dark reel bay ceiling & floor
+      m = mat4Create();
+      mat4Translate(m, 0, 1.15, 0.32);
+      mat4Scale(m, 3.16, 0.12, 0.85);
+      drawMesh(meshes.box, m, { color: deepWalnut, metallic: 0.1, shininess: 20 });
+
+      m = mat4Create();
+      mat4Translate(m, 0, -0.68, 0.32);
+      mat4Scale(m, 3.16, 0.14, 0.85);
+      drawMesh(meshes.box, m, { color: deepWalnut, metallic: 0.1, shininess: 20 });
+
+      // Thin vertical gold dividers between the 3 drums
+      [-0.50, 0.50].forEach(dx => {
+        m = mat4Create();
+        mat4Translate(m, dx, 0.25, 0.73);
+        mat4Scale(m, 0.055, 1.82, 0.12);
+        drawMesh(meshes.box, m, { color: darkGold, metallic: 0.85, shininess: 80 });
+      });
+
+      // Illuminated 3-Column Header Plate (THEME / GENRE / UNIQUE)
+      m = mat4Create();
+      mat4Translate(m, 0, 1.44, 0.74);
+      mat4Scale(m, 3.24, 0.36, 0.08);
+      drawMesh(meshes.box, m, { color: deepWalnut, metallic: 0.3, shininess: 40 });
+
+      m = mat4Create();
+      mat4Translate(m, 0, 1.44, 0.79);
+      mat4Scale(m, 3.14, 0.32, 1);
+      drawMesh(meshes.quad, m, { tex: headerStripTex, color: [1, 1, 1], emissive: [0.32, 0.28, 0.22], metallic: 0.1, shininess: 30 });
+
+      // --- TOP ARCH MARQUEE HEADER ---
+      m = mat4Create();
+      mat4Translate(m, 0, 2.02, 0.34);
+      mat4Scale(m, 3.56, 0.82, 0.82);
+      drawMesh(meshes.box, m, { color: mahogany, metallic: 0.28, shininess: 50 });
+
+      // Gold top crown molding
+      m = mat4Create();
+      mat4Translate(m, 0, 2.46, 0.36);
+      mat4Scale(m, 3.68, 0.13, 0.90);
+      drawMesh(meshes.box, m, { color: goldColor, metallic: 0.9, shininess: 95 });
+
+      // Illuminated Marquee Sign Face
+      m = mat4Create();
+      mat4Translate(m, 0, 2.02, 0.77);
+      mat4Scale(m, 3.18, 0.66, 1);
+      const marqGlow = 0.42 + winFlash * 0.55 + feverSmooth * 0.32;
+      drawMesh(meshes.quad, m, {
+        tex: feverSmooth > 0.45 ? marqueeTexFever : marqueeTexNormal,
+        color: [1, 1, 1],
+        emissive: [marqGlow, marqGlow * 0.92, marqGlow * 0.72],
+        metallic: 0.05,
+        shininess: 30,
+      });
+
+      // 18 Chasing 3D Marquee Light Bulbs around top sign!
+      const bulbCoords = [];
+      for (let i = 0; i < 8; i++) bulbCoords.push([-1.58 + i * (3.16 / 7), 2.38]);
+      for (let i = 0; i < 8; i++) bulbCoords.push([1.58 - i * (3.16 / 7), 1.66]);
+      bulbCoords.push([-1.64, 2.02], [1.64, 2.02]);
+
+      const chaseSpeed = state.spinning ? 14 : (feverSmooth > 0.3 ? 10 : 3.2);
+      bulbCoords.forEach(([bx, by], bi) => {
+        const phase = Math.sin(t * chaseSpeed - bi * 0.85);
+        const lit = winFlash > 0.1 ? (Math.sin(t * 28 + bi) > 0 ? 1 : 0.35) : (phase > 0.15 ? 1.0 : 0.25);
+        m = mat4Create();
+        mat4Translate(m, bx, by, 0.80);
+        mat4Scale(m, 0.085, 0.085, 0.085);
+        const bulbCol = feverSmooth > 0.4 ? [1.0, 0.92, 0.45] : (bi % 2 === 0 ? [1.0, 0.84, 0.38] : [1.0, 0.52, 0.38]);
+        drawMesh(meshes.sphere, m, {
+          color: bulbCol,
+          emissive: [bulbCol[0] * lit * 1.15, bulbCol[1] * lit * 1.05, bulbCol[2] * lit * 0.85],
+          metallic: 0.1,
+          shininess: 20,
+        });
+      });
+
+      // --- 3 TRUE 3D CYLINDRICAL SLOT REELS ---
+      const reelXs = [-1.01, 0.0, 1.01];
+      reels.forEach((r, idx) => {
+        m = mat4Create();
+        mat4Translate(m, reelXs[idx], 0.25, -0.34);
+        mat4RotateX(m, r.angle);
+        drawMesh(meshes.reel, m, {
+          tex: reelTextures[idx],
+          color: [1, 1, 1],
+          emissive: state.held[idx] ? [0.06, 0.12, 0.09] : [0.05, 0.04, 0.03],
+          metallic: 0.04,
+          shininess: 28,
+          isReel: true,
+        });
+
+        // 3D Glowing Emerald-Gold HOLD Clamps sliding in when locked!
+        if (r.holdClampAnim > 0.02) {
+          const offset = (1 - r.holdClampAnim) * 0.35;
+          [0.98 + offset, -0.48 - offset].forEach(cy => {
+            m = mat4Create();
+            mat4Translate(m, reelXs[idx], cy, 0.74);
+            mat4Scale(m, 0.84, 0.085, 0.10);
+            drawMesh(meshes.box, m, {
+              color: [0.22, 0.92, 0.65],
+              emissive: [0.15, 0.68, 0.46],
+              metallic: 0.4,
+              shininess: 60,
+            });
+          });
+        }
+      });
+
+      // Payline Crimson-Gold Indicator Arrows on Left & Right of center line
+      [-1.53, 1.53].forEach(px => {
+        m = mat4Create();
+        mat4Translate(m, px, 0.25, 0.82);
+        mat4RotateZ(m, Math.PI / 4);
+        mat4Scale(m, 0.13, 0.13, 0.08);
+        const pulse = 0.65 + 0.35 * Math.sin(t * 5);
+        drawMesh(meshes.box, m, {
+          color: [1.0, 0.26, 0.30],
+          emissive: [0.95 * pulse, 0.2 * pulse, 0.18 * pulse],
+          metallic: 0.3,
+          shininess: 40,
+        });
+      });
+
+      // --- ANGLED 3D CONTROL CONSOLE DECK ---
+      m = mat4Create();
+      mat4Translate(m, 0, -1.04, 0.92);
+      mat4RotateX(m, 0.36);
+      mat4Scale(m, 3.60, 0.26, 0.98);
+      drawMesh(meshes.box, m, { color: mahogany, metallic: 0.28, shininess: 48 });
+
+      // Gold front bumper on console deck
+      m = mat4Create();
+      mat4Translate(m, 0, -1.21, 1.38);
+      mat4Scale(m, 3.64, 0.12, 0.10);
+      drawMesh(meshes.box, m, { color: goldColor, metallic: 0.9, shininess: 95 });
+
+      // 3D Physical Deck Buttons (3 Reel buttons + Big Red Spin button)
+      [-1.08, -0.38, 0.32].forEach((bx, bi) => {
+        const isHeld = state.held[bi];
+        const isStopReady = state.spinning && reels[bi].mode === 'spin_manual';
+        const pressY = (isHeld ? -0.025 : 0);
+        m = mat4Create();
+        mat4Translate(m, bx, -0.89 + pressY, 1.02);
+        mat4RotateX(m, 0.36);
+        mat4Scale(m, 0.46, 0.09, 0.28);
+        const bCol = isStopReady ? [1.0, 0.78, 0.2] : isHeld ? [0.18, 0.85, 0.58] : [0.88, 0.78, 0.56];
+        const bEm = isStopReady ? [0.85, 0.55, 0.08] : isHeld ? [0.12, 0.55, 0.36] : [0.12, 0.09, 0.04];
+        drawMesh(meshes.box, m, { color: bCol, emissive: bEm, metallic: 0.25, shininess: 60 });
+      });
+
+      // Big 3D Crimson/Gold SPIN Button on right side of deck
+      m = mat4Create();
+      mat4Translate(m, 1.16, -0.88 - spinButtonPress * 0.04, 1.02);
+      mat4RotateX(m, 0.36);
+      mat4Scale(m, 0.62, 0.11, 0.34);
+      const spinCol = feverSmooth > 0.4 ? [1.0, 0.82, 0.26] : [0.92, 0.18, 0.24];
+      drawMesh(meshes.box, m, {
+        color: spinCol,
+        emissive: [spinCol[0] * 0.45, spinCol[1] * 0.38, spinCol[2] * 0.25],
+        metallic: 0.2,
+        shininess: 70,
+      });
+
+      // --- LOWER CABINET BELLY PANEL & COIN PAYOUT TRAY ---
+      m = mat4Create();
+      mat4Translate(m, 0, -1.68, 0.24);
+      mat4Scale(m, 3.50, 1.06, 1.05);
+      drawMesh(meshes.box, m, { color: mahogany, metallic: 0.22, shininess: 40 });
+
+      // Illuminated Belly Paytable Glass
+      m = mat4Create();
+      mat4Translate(m, 0, -1.56, 0.78);
+      mat4Scale(m, 2.95, 0.52, 1);
+      drawMesh(meshes.quad, m, {
+        tex: bellyTex,
+        color: [1, 1, 1],
+        emissive: [0.24, 0.26, 0.22],
+        metallic: 0.1,
+        shininess: 35,
+      });
+
+      // Recessed Chrome Coin Tray at bottom front
+      m = mat4Create();
+      mat4Translate(m, 0, -2.06, 0.94);
+      mat4Scale(m, 2.48, 0.18, 0.56);
+      drawMesh(meshes.box, m, { color: [0.16, 0.15, 0.17], metallic: 0.75, shininess: 70 });
+
+      m = mat4Create();
+      mat4Translate(m, 0, -2.01, 1.22);
+      mat4Scale(m, 2.54, 0.14, 0.08);
+      drawMesh(meshes.box, m, { color: chrome, metallic: 0.92, shininess: 110 });
+
+      // --- INTERACTIVE 3D MECHANICAL PULL LEVER (RIGHT SIDE) ---
+      const pivotX = 1.88, pivotY = -0.35, pivotZ = 0.20;
+      // Mounting Hub
+      m = mat4Create();
+      mat4Translate(m, pivotX - 0.04, pivotY, pivotZ);
+      mat4RotateZ(m, Math.PI / 2);
+      mat4Scale(m, 0.42, 0.22, 0.42);
+      drawMesh(meshes.cyl, m, { color: goldColor, metallic: 0.9, shininess: 95 });
+
+      // Rotating Lever Arm Assembly (pivot around X axis!)
+      const leverBase = mat4Create();
+      mat4Translate(leverBase, pivotX + 0.16, pivotY, pivotZ);
+      mat4RotateX(leverBase, lever.angle);
+
+      // Horizontal elbow bar
+      m = new Float32Array(leverBase);
+      mat4Translate(m, -0.06, 0, 0);
+      mat4RotateZ(m, Math.PI / 2);
+      mat4Scale(m, 0.14, 0.26, 0.14);
+      drawMesh(meshes.cyl, m, { color: chrome, metallic: 0.94, shininess: 115 });
+
+      // Long chrome vertical lever shaft
+      m = new Float32Array(leverBase);
+      mat4Translate(m, 0.06, 0.78, 0);
+      mat4Scale(m, 0.10, 1.62, 0.10);
+      drawMesh(meshes.cyl, m, { color: chrome, metallic: 0.95, shininess: 120 });
+
+      // Gold collar under handle ball
+      m = new Float32Array(leverBase);
+      mat4Translate(m, 0.06, 1.50, 0);
+      mat4Scale(m, 0.19, 0.11, 0.19);
+      drawMesh(meshes.cyl, m, { color: goldColor, metallic: 0.9, shininess: 95 });
+
+      // Glossy Crimson-Ruby Handle Knob (gold in Fever!)
+      m = new Float32Array(leverBase);
+      mat4Translate(m, 0.06, 1.72, 0);
+      mat4Scale(m, 0.42, 0.42, 0.42);
+      const knobCol = feverSmooth > 0.45 ? [1.0, 0.80, 0.22] : [0.88, 0.12, 0.18];
+      drawMesh(meshes.sphere, m, {
+        color: knobCol,
+        emissive: lever.dragging ? [0.35, 0.12, 0.08] : [0.12, 0.03, 0.03],
+        metallic: 0.35,
+        shininess: 120,
+      });
+
+      // Compute exact world position of lever knob for intuitive mouse/touch dragging!
+      const knobWorld = [
+        pivotX + 0.22,
+        pivotY + Math.cos(lever.angle) * 1.72,
+        pivotZ + Math.sin(lever.angle) * 1.72,
+      ];
+      lever.knobScreenPos = projectPoint(knobWorld, viewProj, window.innerWidth, window.innerHeight);
+
+      // --- 3D SPINNING GOLD COINS ---
+      coins3D.forEach(c => {
+        m = mat4Create();
+        mat4Translate(m, c.x, c.y, c.z);
+        mat4RotateX(m, c.rx);
+        mat4RotateY(m, c.ry);
+        mat4Scale(m, 0.24, 0.045, 0.24);
+        drawMesh(meshes.cyl, m, {
+          color: [1.0, 0.84, 0.28],
+          emissive: [0.32, 0.22, 0.04],
+          metallic: 0.94,
+          shininess: 110,
+        });
+      });
+
+      // --- TRANSLUCENT GLASS SHEEN OVER REEL WINDOW ---
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.depthMask(false);
+
+      // Subtle glossy glass reflection pass
+      m = mat4Create();
+      mat4Translate(m, 0, 0.25, 0.78);
+      mat4Scale(m, 3.06, 1.76, 1);
+      drawMesh(meshes.quad, m, {
+        color: [1.0, 0.96, 0.88],
+        emissive: [0.06, 0.05, 0.04],
+        metallic: 0.9,
+        shininess: 120,
+        alpha: 0.075,
+      });
+
+      // Subtle golden payline top & bottom framing hairlines around the active center row
+      [0.25 + 0.41, 0.25 - 0.41].forEach(ly => {
+        m = mat4Create();
+        mat4Translate(m, 0, ly, 0.79);
+        mat4Scale(m, 3.02, 0.018, 1);
+        drawMesh(meshes.quad, m, {
+          color: [1.0, 0.82, 0.36],
+          emissive: [0.95, 0.55, 0.16],
+          alpha: state.spinning ? 0.22 : 0.42 + winFlash * 0.48,
+        });
+      });
+
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+
+      requestAnimationFrame(tick);
+    }
+
+    // =========================================================================
+    // 12. POINTER / LEVER DRAG / CAMERA ORBIT / KEYBOARD INTERACTION
+    // =========================================================================
+    function isNearLever(clientX, clientY) {
+      if (!lever.knobScreenPos) return false;
+      const dx = clientX - lever.knobScreenPos.x;
+      const dy = clientY - lever.knobScreenPos.y;
+      return Math.hypot(dx, dy) < 62;
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      audio.ensure();
+      if (isNearLever(e.clientX, e.clientY) && !state.spinning) {
+        lever.dragging = true;
+        lever.dragStartY = e.clientY;
+        lever.triggered = false;
+        canvas.setPointerCapture(e.pointerId);
+        canvas.style.cursor = 'grabbing';
+        return;
+      }
+      cam.dragging = true;
+      cam.lastX = e.clientX;
+      cam.lastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (lever.dragging) {
+        const dy = Math.max(0, e.clientY - lever.dragStartY);
+        lever.angle = Math.min(1.38, dy / 115);
+        if (lever.angle > 0.78 && !lever.triggered) {
+          lever.triggered = true;
+          lever.dragging = false;
+          lever.targetAngle = 0;
+          canvas.style.cursor = 'default';
+          startSpin(true);
+        }
+        return;
+      }
+      if (cam.dragging) {
+        const dx = e.clientX - cam.lastX;
+        const dy = e.clientY - cam.lastY;
+        cam.lastX = e.clientX;
+        cam.lastY = e.clientY;
+        cam.targetYaw = Math.max(-0.42, Math.min(0.42, cam.targetYaw - dx * 0.0045));
+        cam.targetPitch = Math.max(-0.18, Math.min(0.28, cam.targetPitch + dy * 0.0035));
+        return;
+      }
+      // Subtle ambient parallax + lever cursor cue
+      const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+      const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+      cam.targetYaw = -nx * 0.14;
+      cam.targetPitch = 0.03 + ny * 0.07;
+      canvas.style.cursor = (!state.spinning && isNearLever(e.clientX, e.clientY)) ? 'grab' : 'default';
+    });
+
+    function endPointer() {
+      if (lever.dragging) {
+        lever.dragging = false;
+        if (lever.angle > 0.45 && !lever.triggered) {
+          startSpin(true);
+        }
+        lever.targetAngle = 0;
+        canvas.style.cursor = 'default';
+      }
+      cam.dragging = false;
+    }
+    canvas.addEventListener('pointerup', endPointer);
+    canvas.addEventListener('pointercancel', endPointer);
+
+    // Keyboard Shortcuts: Space = Spin, 1/2/3 = Hold or Stop Reel 1/2/3
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (!state.spinning) {
+          startSpin(false);
+        } else if (state.manualMode) {
+          // Stop next spinning manual reel on Space!
+          const next = reels.find(r => r.mode === 'spin_manual');
+          if (next) stopManualReel(next.idx);
+        }
+      } else if (e.key === '1') {
+        toggleHold(0);
+      } else if (e.key === '2') {
+        toggleHold(1);
+      } else if (e.key === '3') {
+        toggleHold(2);
+      }
+    });
+
+    // =========================================================================
+    // 13. HUD, DRAWER & EDITOR DOM WIRING
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.opacity = '1';
+      el.style.transform = 'translate(-50%, 0)';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translate(-50%, -8px)';
+      }, 2400);
+    }
+
+    function updateHUD() {
+      document.getElementById('coinDisplay').textContent = state.coins;
+      document.getElementById('refillBtn').classList.toggle('hidden', state.coins >= 40);
+
+      const isFever = state.feverSpinsLeft > 0;
+      const feverPct = isFever ? 100 : state.fever;
+      document.getElementById('feverBar').style.width = `${feverPct}%`;
+      document.getElementById('feverLabel').textContent = isFever ? `FEVER ×${state.feverSpinsLeft}` : 'FEVER';
+      document.getElementById('feverPct').textContent = isFever ? 'FREE!' : `${state.fever}%`;
+
+      document.getElementById('soundIcon').textContent = state.soundOn ? '🔊' : '🔇';
+      document.getElementById('vaultCount').textContent = state.history.length;
+      document.getElementById('modeText').textContent = state.manualMode ? '目押し' : 'AUTO';
+      document.getElementById('betInfo').textContent = isFever ? 'FEVER FREE!' : `BET: ${getCurrentBet()}`;
+
+      const spinBtn = document.getElementById('spinBtn');
+      const spinLabel = document.getElementById('spinBtnLabel');
+      spinBtn.disabled = !canSpin();
+      spinBtn.classList.toggle('fever-active', isFever);
+      spinLabel.textContent = state.spinning ? '回転中...' : isFever ? 'FEVER SPIN!' : 'SPIN!';
+
+      for (let i = 0; i < 3; i++) {
+        const btn = document.getElementById(`reelBtn${i}`);
+        const lbl = document.getElementById(`reelBtnLabel${i}`);
+        btn.classList.remove('held', 'stop-ready', 'stopped-now');
+
+        if (state.spinning) {
+          if (reels[i].mode === 'spin_manual') {
+            btn.classList.add('stop-ready');
+            btn.disabled = false;
+            lbl.textContent = `STOP [${i + 1}]`;
+          } else if (state.held[i]) {
+            btn.classList.add('held');
+            btn.disabled = true;
+            lbl.textContent = 'LOCKED';
+          } else {
+            btn.classList.add('stopped-now');
+            btn.disabled = true;
+            lbl.textContent = reels[i].mode === 'idle' ? 'STOPPED' : 'SPINNING';
+          }
+        } else {
+          btn.disabled = false;
+          if (state.held[i]) {
+            btn.classList.add('held');
+            lbl.textContent = 'HOLD中';
+          } else {
+            lbl.textContent = 'HOLD';
+          }
+        }
+      }
+    }
+
+    function renderCurrentResult() {
+      const r = state.currentResult;
+      if (!r) return;
+      document.getElementById('resTheme').textContent = r.theme;
+      document.getElementById('resGenre').textContent = r.genre;
+      document.getElementById('resUnique').textContent = r.unique;
+      document.getElementById('resPitch').textContent = `${r.pitch} (+${r.payout} COINS)`;
+
+      const badge = document.getElementById('rankBadge');
+      const rText = document.getElementById('rankText');
+      rText.textContent = r.rank;
+      badge.classList.remove('rank-pop');
+      void badge.offsetWidth;
+      badge.classList.add('rank-pop');
+
+      const rankStyles = {
+        SSR: 'from-yellow-200 via-amber-400 to-rose-500 text-[#260708]',
+        S: 'from-amber-200 via-amber-400 to-amber-600 text-[#220a0b]',
+        A: 'from-emerald-300 via-emerald-500 to-teal-700 text-[#052116]',
+        B: 'from-sky-200 via-sky-400 to-blue-600 text-[#07182b]',
+        C: 'from-stone-300 via-stone-400 to-stone-600 text-[#1c1917]',
+      };
+      badge.className = `shrink-0 w-11 h-11 rounded-xl bg-gradient-to-br ${rankStyles[r.rank] || rankStyles.B} font-black text-sm flex flex-col items-center justify-center shadow-lg border border-yellow-100/70 rank-pop`;
+
+      document.getElementById('starCurrentBtn').disabled = false;
+      document.getElementById('copyCurrentBtn').disabled = false;
+      document.getElementById('starCurrentIcon').textContent = r.starred ? '★' : '☆';
+    }
+
+    function formatIdeaText(r) {
+      return `【ゲーム企画スロット / RANK ${r.rank}】\n・テーマ: ${r.theme}\n・ジャンル: ${r.genre}\n・ユニークポイント: ${r.unique}\n・コンセプト: ${r.pitch}`;
+    }
+
+    function copyText(text, msg = 'コピーしました！') {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+      } else {
+        fallbackCopy(text, msg);
+      }
+    }
+    function fallbackCopy(text, msg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(msg); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    // --- Vault Drawer ---
+    function renderVaultList() {
+      const list = document.getElementById('vaultList');
+      const items = state.vaultFilter === 'fav' ? state.history.filter(h => h.starred) : state.history;
+      if (items.length === 0) {
+        list.innerHTML = `<div class="text-center text-xs text-amber-100/50 py-10">${
+          state.vaultFilter === 'fav' ? 'お気に入りに保存された企画はまだありません。' : 'まだ抽選履歴がありません。スロットを回してみよう！'
+        }</div>`;
+        return;
+      }
+      list.innerHTML = '';
+      items.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'rounded-xl bg-black/40 border border-amber-500/25 p-3 space-y-1.5';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="px-1.5 py-0.5 rounded bg-amber-500/25 border border-amber-400/50 text-amber-200 font-black text-[11px]">RANK ${item.rank}</span>
+              <span class="text-[11px] text-amber-100/45 font-mono">${item.time}</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <button data-act="star" class="btn-casino rounded px-2 py-0.5 text-xs ${item.starred ? 'text-amber-300' : 'text-amber-100/60'}">${item.starred ? '★' : '☆'}</button>
+              <button data-act="copy" class="btn-casino rounded px-2 py-0.5 text-xs">📋</button>
+              <button data-act="del" class="btn-casino rounded px-2 py-0.5 text-xs text-rose-300">✕</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1 text-xs font-bold">
+            <span class="px-1.5 py-0.5 rounded bg-rose-950/80 border border-rose-500/35 text-rose-100">${escapeHtml(item.theme)}</span>
+            <span class="px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/35 text-emerald-100">${escapeHtml(item.genre)}</span>
+            <span class="px-1.5 py-0.5 rounded bg-amber-950/80 border border-amber-500/40 text-amber-100">${escapeHtml(item.unique)}</span>
+          </div>
+          <p class="text-[11px] text-amber-100/75 leading-relaxed">${escapeHtml(item.pitch)}</p>
+        `;
+        card.querySelector('[data-act="star"]').onclick = () => {
+          item.starred = !item.starred;
+          if (state.currentResult && state.currentResult.id === item.id) {
+            document.getElementById('starCurrentIcon').textContent = item.starred ? '★' : '☆';
+          }
+          saveState();
+          renderVaultList();
+        };
+        card.querySelector('[data-act="copy"]').onclick = () => copyText(formatIdeaText(item));
+        card.querySelector('[data-act="del"]').onclick = () => {
+          state.history = state.history.filter(h => h.id !== item.id);
+          saveState();
+          renderVaultList();
+          updateHUD();
+        };
+        list.appendChild(card);
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    // --- Reel Editor Modal ---
+    function renderEditor() {
+      const tabNames = ['1. テーマ', '2. ジャンル', '3. ユニーク'];
+      document.querySelectorAll('.editor-tab').forEach(btn => {
+        const ti = Number(btn.dataset.tab);
+        const active = ti === state.editorTab;
+        btn.textContent = `${tabNames[ti]} (${state.reelsData[ti].length})`;
+        btn.classList.toggle('border-amber-300', active);
+        btn.classList.toggle('text-amber-200', active);
+        btn.classList.toggle('bg-amber-900/40', active);
+      });
+      const list = document.getElementById('editorList');
+      const arr = state.reelsData[state.editorTab];
+      list.innerHTML = '';
+      const tierColors = {
+        '王道': 'bg-amber-500/25 text-amber-200 border-amber-400/40',
+        '高需要': 'bg-emerald-500/25 text-emerald-200 border-emerald-400/40',
+        'トレンド': 'bg-rose-500/25 text-rose-200 border-rose-400/40',
+        '個性派': 'bg-sky-500/25 text-sky-200 border-sky-400/40',
+      };
+      arr.forEach((it, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-black/40 border border-amber-500/20 text-xs';
+        const tierBadge = it.tier
+          ? `<span class="shrink-0 text-[10px] px-1.5 py-0.2 rounded border font-bold ${tierColors[it.tier] || 'bg-white/10 text-amber-100 border-white/20'}">${escapeHtml(it.tier)}</span>`
+          : '';
+        row.innerHTML = `<div class="flex items-center gap-1.5 min-w-0">${tierBadge}<span class="truncate text-amber-50">${escapeHtml(it.text)}</span></div><button type="button" class="shrink-0 text-rose-300/80 hover:text-rose-200 px-1 font-bold cursor-pointer">✕</button>`;
+        row.querySelector('button').onclick = () => {
+          if (arr.length <= 3) {
+            showToast('各リール最低3件の候補が必要です');
+            return;
+          }
+          arr.splice(idx, 1);
+          saveState();
+          initReels();
+          renderEditor();
+        };
+        list.appendChild(row);
+      });
+    }
+
+    // Event bindings
+    document.getElementById('spinBtn').onclick = () => startSpin(false);
+    [0, 1, 2].forEach(i => {
+      document.getElementById(`reelBtn${i}`).onclick = () => toggleHold(i);
+    });
+
+    document.getElementById('modeToggleBtn').onclick = () => {
+      if (state.spinning) return;
+      state.manualMode = !state.manualMode;
+      audio.playHoldToggle(state.manualMode);
+      showToast(state.manualMode ? '目押しモード ON！回転中に STOP 1/2/3 で止められます' : 'AUTOモードに切り替えました');
+      updateHUD();
+    };
+
+    document.getElementById('packSelect').onchange = (e) => {
+      if (state.spinning) {
+        e.target.value = state.packKey;
+        return;
+      }
+      applyPack(e.target.value, true);
+      showToast(`パック「${PRESET_PACKS[e.target.value].name}」を装填しました！`);
+      updateHUD();
+    };
+
+    document.getElementById('refillBtn').onclick = () => {
+      state.coins += 500;
+      audio.playWinFanfare('A');
+      spawnCoins(12);
+      saveState();
+      updateHUD();
+      showToast('カジノチップ +500 コインを補充しました！');
+    };
+
+    document.getElementById('soundBtn').onclick = () => {
+      state.soundOn = !state.soundOn;
+      if (state.soundOn) audio.playHoldToggle(true);
+      saveState();
+      updateHUD();
+    };
+
+    document.getElementById('starCurrentBtn').onclick = () => {
+      if (!state.currentResult) return;
+      state.currentResult.starred = !state.currentResult.starred;
+      document.getElementById('starCurrentIcon').textContent = state.currentResult.starred ? '★' : '☆';
+      audio.playHoldToggle(state.currentResult.starred);
+      showToast(state.currentResult.starred ? '★ 企画ノートに保存しました' : 'お気に入りを解除しました');
+      saveState();
+      renderVaultList();
+    };
+
+    document.getElementById('copyCurrentBtn').onclick = () => {
+      if (!state.currentResult) return;
+      copyText(formatIdeaText(state.currentResult), '企画テキストをコピーしました！');
+    };
+
+    // Vault drawer open/close
+    const vaultDrawer = document.getElementById('vaultDrawer');
+    document.getElementById('vaultBtn').onclick = () => {
+      renderVaultList();
+      vaultDrawer.classList.remove('translate-x-full');
+    };
+    document.getElementById('closeVaultBtn').onclick = () => vaultDrawer.classList.add('translate-x-full');
+    document.getElementById('filterAllBtn').onclick = () => {
+      state.vaultFilter = 'all';
+      document.getElementById('filterAllBtn').classList.add('text-amber-200', 'border-amber-400/80');
+      document.getElementById('filterFavBtn').classList.remove('text-amber-200', 'border-amber-400/80');
+      renderVaultList();
+    };
+    document.getElementById('filterFavBtn').onclick = () => {
+      state.vaultFilter = 'fav';
+      document.getElementById('filterFavBtn').classList.add('text-amber-200', 'border-amber-400/80');
+      document.getElementById('filterAllBtn').classList.remove('text-amber-200', 'border-amber-400/80');
+      renderVaultList();
+    };
+    document.getElementById('exportMdBtn').onclick = () => {
+      const target = state.vaultFilter === 'fav' ? state.history.filter(h => h.starred) : state.history;
+      if (target.length === 0) { showToast('書き出す履歴がありません'); return; }
+      const md = '# ゲーム企画スロット メモ\n\n' + target.map((it, idx) =>
+        `## ${idx + 1}. ${it.theme} × ${it.genre} (RANK ${it.rank})\n- **テーマ**: ${it.theme}\n- **ジャンル**: ${it.genre}\n- **ユニークポイント**: ${it.unique}\n- **概要**: ${it.pitch}\n`
+      ).join('\n');
+      copyText(md, `${target.length}件をMarkdown形式でコピーしました！`);
+    };
+
+    // Editor modal open/close
+    const editorModal = document.getElementById('editorModal');
+    document.getElementById('editorBtn').onclick = () => {
+      if (state.spinning) return;
+      renderEditor();
+      editorModal.classList.remove('hidden');
+      editorModal.classList.add('flex');
+    };
+    document.getElementById('closeEditorBtn').onclick = () => {
+      editorModal.classList.add('hidden');
+      editorModal.classList.remove('flex');
+    };
+    editorModal.addEventListener('click', (e) => {
+      if (e.target === editorModal) {
+        editorModal.classList.add('hidden');
+        editorModal.classList.remove('flex');
+      }
+    });
+    document.querySelectorAll('.editor-tab').forEach(btn => {
+      btn.onclick = () => {
+        state.editorTab = Number(btn.dataset.tab);
+        renderEditor();
+      };
+    });
+    document.getElementById('addItemForm').onsubmit = (e) => {
+      e.preventDefault();
+      const input = document.getElementById('newItemInput');
+      const val = input.value.trim();
+      if (!val) return;
+      state.reelsData[state.editorTab].unshift({ text: val, tags: ['custom', 'surreal', 'story'] });
+      input.value = '';
+      saveState();
+      initReels();
+      renderEditor();
+      showToast(`「${val}」をリールに追加しました！`);
+    };
+    document.getElementById('resetPackBtn').onclick = () => {
+      applyPack(state.packKey, true);
+      renderEditor();
+      showToast('現在のパックの初期候補にリセットしました');
+    };
+
+    // Boot!
+    loadSavedState();
+    document.getElementById('packSelect').value = state.packKey;
+    initReels();
+    renderVaultList();
+    updateHUD();
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>
